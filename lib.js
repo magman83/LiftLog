@@ -1,6 +1,6 @@
 // Exercise library. One line per exercise:
 // id | name | standard muscle split | versions (own split after ":", dumbbells held after "*") | flags | also known as | how-to steps
-// flags: u = one side at a time (also after * for one version), t = timed in seconds. Order = how common it is, used until there is a history.
+// flags: u = one side at a time (also after * for one version), t = timed in seconds, o = only these versions. Order = how common it is, used until there is a history.
 // Splits are estimates in percent; each person can edit them on the exercise page.
 const MUS = {
   ch: 'Chest', fd: 'Front delts', sd: 'Side delts', rd: 'Rear delts', bi: 'Biceps', tr: 'Triceps', fo: 'Forearms',
@@ -8,7 +8,7 @@ const MUS = {
 };
 const EQ = {
   bb: 'Barbell', db: 'Dumbbell', sm: 'Smith machine', ma: 'Machine', cb: 'Cable', bw: 'Bodyweight',
-  ez: 'EZ bar', kb: 'Kettlebell', tb: 'Trap bar', bd: 'Band', pl: 'Plate'
+  ez: 'EZ bar', kb: 'Kettlebell', tb: 'Trap bar', bd: 'Band', pl: 'Plate', rp: 'Rope', ba: 'Bar' // rope and bar hang on a cable
 };
 const DAYS = [
   ['Push', 'ch fd sd tr'], ['Pull', 'la ub rd bi fo'], ['Legs', 'qu ha gl ca ad'],
@@ -22,7 +22,7 @@ incline|Incline press|ch45 fd32 tr23|db:ch48 fd33 tr19,bb,sm:ch47 fd30 tr23,ma:c
 fly|Chest fly|ch80 fd20|cb*2,ma:ch85 fd15,db:ch78 fd22||butterfly;pec deck;cable fly crossovers;cable crossover;low cable fly crossovers;seated chest fly|Keep a small, fixed bend in your elbows.;Open your arms until you feel a stretch across the chest.;Bring your hands together in a wide arc and squeeze briefly.
 ohp|Overhead press|fd48 tr27 sd25|db:fd46 tr22 sd32,bb,sm:fd50 tr28 sd22,ma:fd50 tr27 sd23||shoulder press;military press;seated shoulder press;standing military press;seated overhead press|Start with the weight at shoulder height and your ribs down.;Press up until your arms are straight and in line with your ears.;Lower under control to about chin or shoulder height.
 latraise|Lateral raise|sd80 fd8 ub12|db,cb*1u:sd84 fd6 ub10,ma:sd86 fd5 ub9||side lateral raise;seated lateral raise;single arm lateral raise|Stand tall with a slight bend in your elbows.;Raise your arms out to the sides to about shoulder height, leading with the elbows.;Lower slowly instead of letting the weight drop.
-pushdown|Triceps pushdown|tr92 fo8|cb,bd||triceps rope pushdown;tricep pushdown;triceps pressdown;rope pushdown|Pin your elbows to your sides.;Push down until your arms are straight.;Let the weight up slowly without your elbows drifting forward.
+pushdown|Triceps pushdown|tr92 fo8|rp,ba|o|triceps rope pushdown;tricep pushdown;triceps pressdown;rope pushdown|Pin your elbows to your sides.;Push down until your arms are straight.;Let the weight up slowly without your elbows drifting forward.
 ohtri|Overhead triceps extension|tr93 fo7|cb,db*1,ez,ma||triceps extension;seated triceps extension;overhead tricep extension|Hold the weight overhead with your elbows pointing forward or up.;Bend only at the elbows until you feel a stretch.;Straighten your arms without flaring your elbows wide.
 dip|Dip|ch42 tr40 fd18|bw,ma:ch38 tr46 fd16||chest dip;triceps dip;tricep dip;seated dip machine|Start with straight arms and your shoulders down.;Lower until your upper arms are about parallel to the floor. Lean forward for more chest.;Press up without locking out hard.
 cgbench|Close-grip bench press|tr48 ch32 fd20|bb,sm,db:tr42 ch38 fd20||bench press close grip;close grip bench|Grip the bar at about shoulder width.;Lower to the lower chest with your elbows close to your body.;Press up and finish by straightening your arms fully.
@@ -48,7 +48,7 @@ inclinecurl|Incline curl|bi86 fo14|db||seated incline curl;incline dumbbell curl
 chinup|Chin-up|la46 bi32 ub15 fo7|bw,bd||chin up;chin up weighted;chinup|Hang with your palms facing you, about shoulder width.;Pull up until your chin passes the bar.;Lower until your arms are straight.
 csrow|Chest-supported row|ub46 la30 rd12 bi12|db,ma,bb||chest supported incline row;chest supported row;incline row;seal row|Lie face down on an incline bench or against the pad.;Pull your elbows back and squeeze your shoulder blades.;Lower fully without lifting your chest.
 tbar|T-bar row|ub42 la32 bi13 rd8 lb5|ma,bb*1||t bar row;landmine row;chest supported t bar row|Stand over the bar, or lie against the pad, with a flat back.;Pull towards your chest or stomach.;Lower until your arms are straight.
-straightarm|Straight-arm pulldown|la82 tr10 rd8|cb,bd||straight arm lat pulldown;rope straight arm pulldown|Stand leaning slightly forward with almost straight arms.;Pull the bar down in an arc to your thighs.;Return until you feel your lats stretch.
+straightarm|Straight-arm pulldown|la82 tr10 rd8|rp,ba|o|straight arm lat pulldown;rope straight arm pulldown|Stand leaning slightly forward with almost straight arms.;Pull the rope or bar down in an arc to your thighs.;Return until you feel your lats stretch.
 shrug|Shrug|ub88 fo12|db,bb,sm,tb,ma||shrug|Stand tall holding the weight with straight arms.;Lift your shoulders straight up towards your ears.;Lower slowly. Don't roll your shoulders.
 pullover|Pullover|la68 ch22 tr10|db*1,cb,ma:la82 ch10 tr8||dumbbell pullover|Lie with the weight held over your chest.;Lower it back behind your head with a slight elbow bend.;Pull it back over your chest.
 uprow|Upright row|sd52 ub36 bi12|cb,ez,db,bb||upright row|Hold the weight slightly wider than shoulder width.;Pull your elbows up and out to about shoulder height.;Lower slowly. Stop if it pinches your shoulders.
@@ -94,5 +94,5 @@ twist|Russian twist|ab100|bw,db*1,pl,kb*1||russian twist;russian twist weighted|
     v[q] = { h: h ? parseInt(h) : q === 'db' ? 2 : 1, ...(h?.endsWith('u') && { u: true }) };
     if (own) v[q].m = split(own);
   }
-  return { id, n, m: split(m), v, u: fl.includes('u'), t: fl.includes('t'), al: al.split(';').map(s => s.trim()), how: how.split(';').map(s => s.trim()), rank };
+  return { id, n, m: split(m), v, u: fl.includes('u'), t: fl.includes('t'), o: fl.includes('o'), al: al.split(';').map(s => s.trim()), how: how.split(';').map(s => s.trim()), rank };
 });
