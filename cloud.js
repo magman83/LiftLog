@@ -98,7 +98,7 @@
     if (clock > 0) root.setProperty('--fade', '16px'); if (clock > 0 && phone && up) root.setProperty('--h', Math.max(screen.width, screen.height) + 'px');
   };
   fit(); addEventListener('resize', fit); addEventListener('pageshow', fit); addEventListener('load', fit);
-  document.addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|SELECT/.test(document.activeElement?.tagName)) scrollTo(0, 0); }, 100)); // after the keyboard closes
+  document.addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) scrollTo(0, 0); }, 100)); // after the keyboard closes
 
   /* ---------- offline and updates ---------- */
   if ('serviceWorker' in navigator) {
@@ -106,7 +106,7 @@
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r?.update().catch(() => {}); })).catch(() => {});
     // Fetch the 3D parts in the background once, so the animations also work in a gym without signal.
     ready.then(() => setTimeout(async () => { try { if (!navigator.serviceWorker.controller) return; const f = localStorage.getItem('liftlog-body') === 'f' ? '-f' : '', have = (await (await caches.open('liftlog-files')).keys()).map(r => r.url.split('/').pop()); for (const n of ['three.module.min.js', `body${f}.json`, `body${f}.webp`, `body${f}-n.webp`]) if (!have.includes(n)) await (await fetch(n)).blob(); } catch {} }, 12000));
-    const go = () => { if (due && !/INPUT|SELECT/.test(document.activeElement?.tagName)) location.reload(); };
+    const go = () => { if (due && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) location.reload(); };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { due = true; go(); } }); document.addEventListener('focusout', () => setTimeout(go, 400));
   }
 }
