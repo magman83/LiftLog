@@ -95,7 +95,7 @@
   const root = document.documentElement.style, fit = () => {
     if (!navigator.standalone) return; root.setProperty('--fade', '0px'); root.setProperty('--h', '100%');
     const clock = parseFloat(getComputedStyle(document.querySelector('header')).paddingTop) || 0, phone = Math.min(screen.width, screen.height) < 500, up = innerHeight > innerWidth;
-    if (clock > 0) root.setProperty('--fade', '12px'); if (clock > 0 && phone && up) root.setProperty('--h', Math.max(screen.width, screen.height) + 'px');
+    if (clock > 0) root.setProperty('--fade', '16px'); if (clock > 0 && phone && up) root.setProperty('--h', Math.max(screen.width, screen.height) + 'px');
   };
   fit(); addEventListener('resize', fit); addEventListener('pageshow', fit); addEventListener('load', fit);
   document.addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|SELECT/.test(document.activeElement?.tagName)) scrollTo(0, 0); }, 100)); // after the keyboard closes
