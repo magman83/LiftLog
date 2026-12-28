@@ -218,13 +218,13 @@ const plans = () => (Array.isArray(S.p.plans) ? S.p.plans : []).filter(p => p?.i
 const planOf = id => plans().find(p => p.id === id), slot = x => { const [p, i] = (x.alt || '').split(':'); return planOf(p)?.x[i]; };
 // The choice used last time, else the first one.
 const usual = o => { const l = o.c.map(c => { const [e, q] = c.split('|'), qs = q ? [q] : Object.keys(X(e).v), a = qs.map(q => ({ e, q, t: ses(e, q).at(-1)?.t || 0 })).sort((a, b) => b.t - a.t)[0]; return a; }); return l.reduce((a, b) => b.t > a.t ? b : a); };
-const START = ['Push', 'Pull', 'Legs']; // buttons on the start page; the other entries in DAYS still name workouts
+const START = ['Push', 'Pull', 'Legs']; // buttons on the start page, unless a person's preferences say hideDays; the other entries in DAYS still name workouts
 function start() {
   const hs = cached('hs', () => done().slice(-120).reverse().map(w => ({ t: w.t, h: hit([w]) }))), last = d => hs.find(({ h }) => { const g = sum(d.m.map(k => h[k] || 0)); return d.m.length > 3 ? g / (sum(Object.values(h)) || 1) >= .55 : g >= 2; });
   const ps = plans(), pl_ = ps.find(p => p.id === ui.plan), us = pl_?.x.map(usual), col = {}; us?.forEach(o => Object.entries(split(o.e, o.q)).forEach(([k, v]) => col[k] = (col[k] || 0) + v));
   return `<div class="band onblue start"><div class="in stack"><h1>What are you training today?</h1>${fig(pl_ ? rel(col) : Object.fromEntries(ui.sel.map(k => [k, 1])))}
   ${ps.length ? `<div class="days two">${ps.map(p => { const l = done().findLast(w => w.plan === p.id); return `<button class="chip" data-a="plan" data-p="${esc(p.id)}" aria-pressed="${p === pl_}">${esc(p.n)}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}</div>${pl_ ? `<p class="sm">${us.map((o, i) => esc([...new Set(pl_.x[i].c.map(c => X(c.split('|')[0]).n))].slice(0, pl_.x[i].both ? 2 : 1).join(' or '))).join(', ')}</p>` : ''}` : ''}
-  <div class="days">${DAYS.map((d, i) => { if (!START.includes(d.n)) return ''; const l = last(d); return `<button class="chip" data-a="day" data-i="${i}" aria-pressed="${d.m.every(k => ui.sel.includes(k))}">${d.n}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}</div>
+  ${S.p.hideDays ? '' : `<div class="days">${DAYS.map((d, i) => { if (!START.includes(d.n)) return ''; const l = last(d); return `<button class="chip" data-a="day" data-i="${i}" aria-pressed="${d.m.every(k => ui.sel.includes(k))}">${d.n}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}</div>`}
   <button class="btn go big" data-a="start">${pl_ ? 'Start ' + esc(pl_.n.toLowerCase()) : ui.sel.length ? 'Start ' + esc(dayName(ui.sel).toLowerCase()) : 'Start without choosing'}</button></div></div>
   <div class="in stack">${done().length ? `<div><h2>${done().length > 1 ? 'Last workouts' : 'Last workout'}</h2>${done().slice(-3).reverse().map(w => histRow(w)).join('')}</div>` : `<h2>Coming from Hevy?</h2><p>Import your Hevy file and the suggestions and statistics work from today. In Hevy, look for data export in the settings.</p><div><button class="btn" data-a="settings">Import workouts</button></div>`}</div>`;
 }
