@@ -27,8 +27,8 @@ let saveState = '';
 function status() {
   const n = Object.keys(S.dirty).length + Object.keys(S.del).length;
   saveState = col ? (fail ? 'Saved on this phone. ' + fail : n > 3 ? 'Saving online, ' + n + ' left' : n ? 'Saving…' : fresh ? 'Saved online' : 'Connecting…') : lsOK ? 'Saved on this phone' : 'Not being saved here';
-  // The header stays quiet as long as saving works. Settings always show the full text.
-  $('#sync').textContent = !lsOK ? 'Not being saved here' : col && fail ? (/waits/.test(fail) ? 'No signal' : 'Not saved online') : ''; const f = $('#state'); if (f) f.textContent = saveState;
+  // The Train page stays quiet as long as saving works. Settings always show the full text.
+  const y = $('#sync'); if (y) y.textContent = !lsOK ? 'Not being saved here' : col && fail ? (/waits/.test(fail) ? 'No signal' : 'Not saved online') : ''; const f = $('#state'); if (f) f.textContent = saveState;
 }
 async function flush() {
   if (!col || flushing) return; flushing = true;
@@ -150,9 +150,9 @@ const muscles = w => { const raw = share(w), a = raw.map(([k, v]) => [k, Math.fl
 const facts = w => { const n = recsOf(w.id).length; return `<div class="fx"><div><span>Time</span><b class="num">${dur(w)}</b></div><div><span>Volume</span><b class="num">${nf(wvol(w), 0)} kg</b></div><div><span>Sets</span><b class="num">${wsets(w)}</b></div><div><span>Records</span><b class="num">${n ? CUP : ''}${n}</b></div></div>`; };
 const card = w => {
   const rs = recsOf(w.id);
-  return `<article class="card"><button class="hd" data-a="view" data-w="${w.id}"><h2>${esc(w.name || dayName(w.day?.length ? w.day : dayM(w)))}</h2><span class="dim">${dt(w.t)}, ${new Date(w.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span></button>${w.o ? `<p>${esc(w.o)}</p>` : ''}${facts(w)}
-  <div class="xs">${w.x.map(x => { const n = work(x).length, r = rs.find(z => z.e === x.e && z.q === x.q); return n ? `<button data-a="ex" data-e="${esc(x.e)}" data-q="${x.q}">${thumb(x.e, x.q)}<span><b>${esc(X(x.e).n)}</b><small>${pl(n, 'set')}, ${low(x.q)}, best ${setTxt(x.e, x.q, best({ s: work(x) }))}</small>${r ? `<small class="pr">${CUP}${setTxt(r.e, r.q, r.s)}, ${kindTxt(r.kinds)}</small>` : ''}</span></button>` : ''; }).join('')}</div>
-  <h3>Muscles</h3>${muscles(w)}<div class="row"><button class="btn grow" data-a="view" data-w="${w.id}">See all sets</button><button class="btn grow" data-a="again" data-w="${w.id}">Do again</button></div></article>`;
+  return `<article class="card tap" data-a="view" data-w="${w.id}"><button class="hd" data-a="view" data-w="${w.id}"><h2>${esc(w.name || dayName(w.day?.length ? w.day : dayM(w)))}</h2><span class="dim">${dt(w.t)}, ${new Date(w.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span></button>${w.o ? `<p>${esc(w.o)}</p>` : ''}${facts(w)}
+  <div class="xs">${w.x.map(x => { const n = work(x).length, r = rs.find(z => z.e === x.e && z.q === x.q); return n ? `<div>${thumb(x.e, x.q)}<span><b>${esc(X(x.e).n)}</b><small>${pl(n, 'set')}, ${low(x.q)}, best ${setTxt(x.e, x.q, best({ s: work(x) }))}</small>${r ? `<small class="pr">${CUP}${setTxt(r.e, r.q, r.s)}, ${kindTxt(r.kinds)}</small>` : ''}</span></div>` : ''; }).join('')}</div>
+  <h3>Muscles</h3>${muscles(w)}</article>`;
 };
 
 /* ---------- suggestions ---------- */
@@ -233,8 +233,8 @@ function lens(i) {
 }
 function render() {
   $('#tabs').innerHTML = [['train', 'Train'], ['stats', 'Statistics'], ['hist', 'History'], ['social', 'Social']].map(([k, n]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${k === 'social' && ui.tab !== k && news() ? '<i class="dot"></i><span class="sr">New. </span>' : ''}${n}</button>`).join('');
-  lens(TABS.indexOf(ui.tab)); $('#explore').hidden = ui.tab !== 'train';
-  const w = active(); $('#main').innerHTML = ui.tab === 'train' ? (w ? workout(w) : start()) : ui.tab === 'stats' ? stats() : ui.tab === 'social' ? socialTab() : hist(); charts(); status();
+  lens(TABS.indexOf(ui.tab));
+  const w = active(); $('#main').className = ui.tab === 'train' && w ? 'work' : ui.tab; $('#main').innerHTML = ui.tab === 'train' ? (w ? workout(w) : start()) : ui.tab === 'stats' ? stats() : ui.tab === 'social' ? socialTab() : hist(); charts(); status();
 }
 // Ready-made workouts live in a person's private preferences (p.plans): [{id, n: name, day: [muscles], x: [{c: [choices], tip}]}].
 // Each choice is exercise|equipment, or only the exercise, then all its equipment is offered.
@@ -244,11 +244,13 @@ const planOf = id => plans().find(p => p.id === id), slot = x => { const [p, i] 
 const namesOf = o => [...new Set(o.c.map(c => X(c.split('|')[0]).n))];
 // The choice used last time, else the first one.
 const usual = o => { const l = o.c.map(c => { const [e, q] = c.split('|'), qs = q ? [q] : Object.keys(X(e).v), a = qs.map(q => ({ e, q, t: ses(e, q).at(-1)?.t || 0 })).sort((a, b) => b.t - a.t)[0]; return a; }); return l.reduce((a, b) => b.t > a.t ? b : a); };
+const COG = '<button class="cog" data-a="settings" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
+$('#main').addEventListener('scroll', e => $('#cap').classList.toggle('on', e.target.scrollTop > 6), { passive: true });
 const START = ['Push', 'Pull', 'Legs']; // buttons on the start page, unless a person's preferences say hideDays; the other entries in DAYS still name workouts
 function start() {
   const hs = cached('hs', () => done().slice(-120).reverse().map(w => ({ t: w.t, h: hit([w]) }))), last = d => hs.find(({ h }) => { const g = sum(d.m.map(k => h[k] || 0)); return d.m.length > 3 ? g / (sum(Object.values(h)) || 1) >= .55 : g >= 2; });
   const ps = plans(), pl_ = ps.find(p => p.id === ui.plan), lx = pl_?.x.filter(o => o.c.length), us = lx?.map(usual), col = {}; us?.forEach(o => Object.entries(split(o.e, o.q)).forEach(([k, v]) => col[k] = (col[k] || 0) + v));
-  return `<div class="band onblue start"><div class="in stack"><h1>What are you training today?</h1>${fig(pl_ ? rel(col) : Object.fromEntries(ui.sel.map(k => [k, 1])))}
+  return `<div class="band onblue start"><div class="in stack"><div class="row hero"><h1>What are you training today?</h1><button id="explore" data-a="explore">Explore</button>${COG}</div><p id="sync" role="status"></p>${fig(pl_ ? rel(col) : Object.fromEntries(ui.sel.map(k => [k, 1])))}
   ${ps.length ? `<div class="days two">${ps.map(p => { const l = done().findLast(w => w.plan === p.id); return `<button class="chip" data-a="plan" data-p="${esc(p.id)}" aria-pressed="${p === pl_}">${esc(p.n)}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}<button class="chip new" data-a="pnew">+ New workout<small>pick exercises</small></button></div>${pl_ ? `<div class="row"><p class="sm grow">${lx.map(o => esc(namesOf(o).slice(0, o.both ? 2 : 1).join(' or '))).join(', ')}</p><button class="lnk" data-a="pedit" data-p="${esc(pl_.id)}">Edit</button></div>` : ''}` : ''}
   ${S.p.hideDays ? '' : `<div class="days">${DAYS.map((d, i) => { if (!START.includes(d.n)) return ''; const l = last(d); return `<button class="chip" data-a="day" data-i="${i}" aria-pressed="${d.m.every(k => ui.sel.includes(k))}">${d.n}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}</div>`}
   <button class="btn go big" data-a="start">${pl_ ? 'Start ' + esc(pl_.n.toLowerCase()) : ui.sel.length ? 'Start ' + esc(dayName(ui.sel).toLowerCase()) : 'Start without choosing'}</button></div></div>
@@ -260,7 +262,7 @@ const eqRow = (w, i) => { const x = w.x[i], e = X(x.e), o = slot(x), many = o?.c
 const eqs = (w, i) => { const x = w.x[i], e = X(x.e); return `<div class="wrap">${Object.keys(e.v).map(q => `<button class="chip" data-a="eq" data-i="${i}" data-q="${q}" aria-pressed="${q === x.q}">${EQ[q]}</button>`).join('')}<button class="chip" data-a="eqadd" data-i="${i}" aria-label="Add equipment">+</button></div>`; };
 function workout(w) {
   const ed = !!w.end;
-  return `<div class="in" data-w="${w.id}"><div class="row" style="margin-bottom:${ed ? 14 : 20}px"><div class="grow"><h1>${esc(w.plan && w.name || dayName(w.day?.length ? w.day : ed ? dayM(w) : []))}</h1><p class="dim num" id="el">${ed ? '' : clock((Date.now() - w.t) / 1000)}</p></div>${ed ? '' : '<button class="btn go" data-a="finish">Finish</button>'}</div>
+  return `<div class="in" data-w="${w.id}"><div class="row" style="margin-bottom:${ed ? 14 : 20}px"><div class="grow"><h1>${esc(w.plan && w.name || dayName(w.day?.length ? w.day : ed ? dayM(w) : []))}</h1><p class="dim num" id="el">${ed ? '' : clock((Date.now() - w.t) / 1000)}</p></div>${ed ? '' : COG + '<button class="btn go" data-a="finish">Finish</button>'}</div>${ed ? '' : '<p id="sync" role="status" style="margin-bottom:14px"></p>'}
   ${ed ? `<label class="f" style="margin-bottom:20px">Date and time<input type="datetime-local" id="when" data-i="when" value="${new Date(w.t - new Date(w.t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16)}"></label>` : ''}
   ${w.x.map((x, i) => { const e = X(x.e), p = ses(x.e, x.q).filter(s => s.w !== w.id && s.t < w.t).at(-1); const pn = p && S.w[p.w]?.x.find(z => z.e === x.e && z.q === x.q)?.o; let n = 0; return `<section class="ex"><div class="row"><button class="ttl grow" data-a="ex" data-e="${esc(x.e)}" data-q="${x.q}"><h2>${esc(e.n)}</h2></button><button class="btn" data-a="swap" data-i="${i}">Swap</button><button class="btn" data-a="exmenu" data-i="${i}" aria-label="More for ${esc(e.n)}">···</button></div>
   ${eqRow(w, i)}${e.note ? `<p class="sm">${esc(e.note)}</p>` : ''}<p class="sm dim">${p ? 'Last time ' + ago(p.t) : 'First time with this equipment'}${uni(x.e, x.q) ? '. Reps per side' : ''}${e.v[x.q].h === 2 ? '. Weight per ' + (x.q === 'cb' ? 'cable' : low(x.q)) : ''}</p>${pn ? `<p class="sm">Last time you wrote: “${esc(pn)}”</p>` : ''}${x.o ? `<p class="sm"><b>Today:</b> ${esc(x.o)}</p>` : ''}
@@ -328,7 +330,7 @@ async function show3() {
     el.insertAdjacentHTML('afterend', `<div><p><b>${esc(v.tip)}</b></p><p class="sm dim">${k !== q ? 'Shown with ' + low(k) + '. ' : ''}Drag to turn. The stronger the colour, the harder the muscle works.</p></div>`);
   } catch (err) { console.warn('3D view unavailable', err); el.remove(); }
 } let sheets = [];
-const paint = keep => { view3 = null; const y = dlg.scrollTop, s = sheets.at(-1); if (!s) { if (dlg.open) dlg.close(); dlg.innerHTML = ''; $('#main').inert = $('header').inert = false; return; } const o = s(); dlg.innerHTML = `<div class="top"><button class="btn" data-a="close">${sheets.length > 1 ? 'Back' : 'Close'}</button><h2>${o.t}</h2>${o.r || ''}</div><div class="in stack">${o.b}</div>`; if (!dlg.open) { dlg.show(); dlg.focus({ preventScroll: true }); $('#main').inert = $('header').inert = true; } /* not modal, so the tabs stay in use */ dlg.scrollTop = keep ? y : 0; charts(); show3(); };
+const paint = keep => { view3 = null; const y = dlg.scrollTop, s = sheets.at(-1); if (!s) { if (dlg.open) dlg.close(); dlg.innerHTML = ''; $('#main').inert = false; return; } const o = s(); dlg.innerHTML = `<div class="top"><button class="btn" data-a="close">${sheets.length > 1 ? 'Back' : 'Close'}</button><h2>${o.t}</h2>${o.r || ''}</div><div class="in stack">${o.b}</div>`; if (!dlg.open) { dlg.show(); dlg.focus({ preventScroll: true }); $('#main').inert = true; } /* not modal, so the tabs stay in use */ dlg.scrollTop = keep ? y : 0; charts(); show3(); };
 const open = f => { const o = sheets.at(-1); if (o) o.y = dlg.scrollTop; sheets.push(f); paint(); }, back = () => { sheets.pop(); paint(); const o = sheets.at(-1); if (o?.y) dlg.scrollTop = o.y; if (!sheets.length) render(); }, closeAll = () => { sheets = []; paint(); render(); };
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!menu.hidden) closeMenu(); else if (sheets.length) A.close(); });
 // The menu behind the three dots: slides up from the bottom, closes with a tap outside or a drag down.
@@ -540,7 +542,7 @@ const A = {
   start: () => { const p = plans().find(p => p.id === ui.plan); ui.plan = null; if (p) { ui.sel = [...(p.day || [])]; const w = begin(); w.plan = p.id; w.name = p.n; p.x.forEach((o, i) => { if (!o.c.length) return; const u = usual(o); w.x.push({ ...newEntry(u.e, u.q, w), alt: p.id + ':' + i }); }); touch(w.id); render(); $('#main').scrollTop = 0; return; } begin(); render(); $('#main').scrollTop = 0; open(picker); },
   alt: d => { const w = cur(), i = +d.i, x = w.x[i], [e, q0] = d.c.split('|'); if (x.e === e) { if (q0) A.eq({ i, q: q0 }); return; } const u = usual({ c: [d.c] }), n = { ...newEntry(u.e, u.q, w), alt: x.alt }; if (x.s.some(s => s.d)) { x.s = x.s.filter(s => s.d); delete x.alt; w.x.splice(i + 1, 0, n); } else w.x[i] = n; touch(w.id); redraw(); }, add: () => open(picker),
   taken: d => { const w = cur(); w.taken ??= []; w.taken = w.taken.includes(d.q) ? w.taken.filter(q => q !== d.q) : [...w.taken, d.q]; touch(w.id); paint(1); },
-  choose: d => { const w = cur(), va = sg?.pick.find(o => o.va); if (va) { S.p.skip ??= {}; if (va.e.id === d.e) delete S.p.skip[d.e]; else S.p.skip[va.e.id] = (S.p.skip[va.e.id] || 0) + 1; touch('prefs'); } w.x.push(newEntry(d.e, d.q, w)); touch(w.id); back(); if (!ui.edit) $('#main').scrollTop = 1e6; else dlg.scrollTop = 1e6; },
+  choose: d => { const w = cur(), va = sg?.pick.find(o => o.va); if (va) { S.p.skip ??= {}; if (va.e.id === d.e) delete S.p.skip[d.e]; else S.p.skip[va.e.id] = (S.p.skip[va.e.id] || 0) + 1; touch('prefs'); } w.x.push(newEntry(d.e, d.q, w)); touch(w.id); back(); if (!ui.edit) $('#main').scrollTop = w.x.length > 1 ? 1e6 : 0; else dlg.scrollTop = 1e6; },
   eq: d => { const w = cur(), x = w.x[d.i]; if (x.q === d.q) return; const n = newEntry(x.e, d.q, w), tk = x.s.filter(s => s.d); x.q = d.q; x.s = tk.length ? [...tk, ...n.s.slice(tk.length)] : n.s; touch(w.id); redraw(); },
   eqadd: d => open(eqSheet(cur().x[d.i].e, d.i)), exeqadd: d => open(eqSheet(d.e)),
   eqnew: d => { setV(d.e, d.q, { h: d.q === 'db' ? 2 : 1 }); ui.eq = d.q; if (d.then !== '') A.eq({ i: d.then, q: d.q }); back(); },
