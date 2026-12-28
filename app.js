@@ -18,14 +18,17 @@ const sum = a => a.reduce((x, y) => x + y, 0), pl = (n, w) => n + ' ' + w + (n =
 let S = { w: {}, p: {}, dirty: {}, del: {}, seen: 0 }, lsOK = true, rev = 0, saveT, flushT, col = null, assets = null, fresh = false, flushing = false, fail = '';
 const soc = { why: '', me: null, people: {}, members: {}, talk: {}, prof: {}, feed: null, sent: '', seen: 0 }; // shared part, see "social" below
 let ui = { tab: 'train', sel: [], range: 28, prange: 84, mode: 'pct', wk: 0 };
-try { const j = localStorage.getItem('liftlog'); if (j) S = { ...S, ...JSON.parse(j) }; ui.tab = localStorage.getItem('liftlog-tab') || 'train'; ui.mode = localStorage.getItem('liftlog-mode') === 'sets' ? 'sets' : 'pct'; } catch { lsOK = false; }
+try { const j = localStorage.getItem('liftlog'); if (j) S = { ...S, ...JSON.parse(j) }; ui.tab = localStorage.getItem('liftlog-tab') || 'train'; if (!['train', 'stats', 'hist', 'social'].includes(ui.tab)) ui.tab = 'train'; ui.mode = localStorage.getItem('liftlog-mode') === 'sets' ? 'sets' : 'pct'; } catch { lsOK = false; }
 const writeLS = () => { clearTimeout(saveT); if (window.liftlogGone) return; /* logging out clears this phone */ try { localStorage.setItem('liftlog', JSON.stringify(S)); lsOK = true; } catch { lsOK = false; } };
 const touch = id => { rev++; const now = Date.now(); if (id === 'prefs') S.p.u = now; else if (S.w[id]) S.w[id].u = now; S.dirty[id] = now; clearTimeout(saveT); saveT = setTimeout(writeLS, 250); clearTimeout(flushT); flushT = setTimeout(flush, 1200); status(); };
 const drop = id => { rev++; delete S.w[id]; delete S.dirty[id]; S.del[id] = Date.now(); writeLS(); clearTimeout(flushT); flushT = setTimeout(flush, 6000); status(); };
 addEventListener('pagehide', writeLS); document.addEventListener('visibilitychange', () => { if (document.hidden) { writeLS(); flush(); } });
+let saveState = '';
 function status() {
   const n = Object.keys(S.dirty).length + Object.keys(S.del).length;
-  $('#sync').textContent = col ? (fail ? 'Saved on this phone. ' + fail : n > 3 ? 'Saving online, ' + n + ' left' : n ? 'Saving…' : fresh ? 'Saved online' : 'Connecting…') : lsOK ? 'Saved on this phone' : 'Not being saved here';
+  saveState = col ? (fail ? 'Saved on this phone. ' + fail : n > 3 ? 'Saving online, ' + n + ' left' : n ? 'Saving…' : fresh ? 'Saved online' : 'Connecting…') : lsOK ? 'Saved on this phone' : 'Not being saved here';
+  // The header stays quiet as long as saving works. Settings always show the full text.
+  $('#sync').textContent = !lsOK ? 'Not being saved here' : col && fail ? (/waits/.test(fail) ? 'No signal' : 'Not saved online') : ''; const f = $('#state'); if (f) f.textContent = saveState;
 }
 async function flush() {
   if (!col || flushing) return; flushing = true;
@@ -209,13 +212,13 @@ const rel = h => { const mx = Math.max(...Object.values(h), 0) || 1; return Obje
 /* ---------- main screens ---------- */
 const ICON = { social: '<path stroke-linejoin="round" d="M9 20.500S2 16.300 2 11.400A3.900 3.900 0 0 1 9 9a3.900 3.900 0 0 1 7 2.400c0 4.900-7 9.100-7 9.100z"/><path stroke-linejoin="round" d="M12.600 5.600A2.900 2.900 0 0 1 17.300 4.600a2.900 2.900 0 0 1 4.700 2.200c0 2.500-1.700 4.500-3.300 5.900"/>', train: '<path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/>', lib: '<path d="M4 6h16M4 12h16M4 18h10"/>', stats: '<path d="M5 20V11M12 20V4M19 20v-6"/>', hist: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>' };
 // The glass lens in the tab bar: slides to the chosen tab, and can be dragged from tab to tab.
-const TABS = ['train', 'lib', 'stats', 'hist', 'social'], glass = $('#glass'); let lensAt = -1, lensT, grip = null, dragged = false;
+const TABS = ['train', 'stats', 'hist', 'social'], glass = $('#glass'); let lensAt = -1, lensT, grip = null, dragged = false;
 function lens(i) {
   if (i < 0 || grip?.on) return; if (lensAt >= 0 && lensAt !== i) { glass.classList.add('slide'); clearTimeout(lensT); lensT = setTimeout(() => glass.classList.remove('slide'), 380); }
   lensAt = i; glass.style.setProperty('--i', i);
 }
 {
-  const at = e => { const r = $('#tabs').getBoundingClientRect(); return Math.min(4, Math.max(0, (e.clientX - r.left) / r.width * 5 - .5)); };
+  const at = e => { const r = $('#tabs').getBoundingClientRect(); return Math.min(TABS.length - 1, Math.max(0, (e.clientX - r.left) / r.width * TABS.length - .5)); };
   glass.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; grip = { x: e.clientX, id: e.pointerId, on: false }; dragged = false; });
   glass.addEventListener('pointermove', e => {
     if (!grip || e.pointerId !== grip.id) return; if (!grip.on) { if (Math.abs(e.clientX - grip.x) < 8) return; grip.on = true; glass.setPointerCapture(grip.id); glass.classList.add('drag', 'press'); }
@@ -229,9 +232,9 @@ function lens(i) {
   glass.addEventListener('pointerup', end); glass.addEventListener('pointercancel', end); glass.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function render() {
-  $('#tabs').innerHTML = [['train', 'Train'], ['lib', 'Exercises'], ['stats', 'Statistics'], ['hist', 'History'], ['social', 'Social']].map(([k, n]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${k === 'social' && ui.tab !== k && news() ? '<i class="dot"></i><span class="sr">New. </span>' : ''}${n}</button>`).join('');
-  lens(TABS.indexOf(ui.tab));
-  const w = active(); $('#main').innerHTML = ui.tab === 'train' ? (w ? workout(w) : start()) : ui.tab === 'lib' ? lib() : ui.tab === 'stats' ? stats() : ui.tab === 'social' ? socialTab() : hist(); charts(); status();
+  $('#tabs').innerHTML = [['train', 'Train'], ['stats', 'Statistics'], ['hist', 'History'], ['social', 'Social']].map(([k, n]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${k === 'social' && ui.tab !== k && news() ? '<i class="dot"></i><span class="sr">New. </span>' : ''}${n}</button>`).join('');
+  lens(TABS.indexOf(ui.tab)); $('#explore').hidden = ui.tab !== 'train';
+  const w = active(); $('#main').innerHTML = ui.tab === 'train' ? (w ? workout(w) : start()) : ui.tab === 'stats' ? stats() : ui.tab === 'social' ? socialTab() : hist(); charts(); status();
 }
 // Ready-made workouts live in a person's private preferences (p.plans): [{id, n: name, day: [muscles], x: [{c: [choices], tip}]}].
 // Each choice is exercise|equipment, or only the exercise, then all its equipment is offered.
@@ -267,7 +270,8 @@ function workout(w) {
   <div class="stack" style="margin-top:14px">${w.x.length ? '' : '<p>Your best matches for today come up first, based on what you usually do.</p>'}<button class="btn go big" data-a="add">Add exercise</button>${ed ? '<button class="btn big" data-a="back">Done editing</button>' : '<button class="btn bad" data-a="discard">Discard workout</button>'}</div></div>`;
 }
 const why = o => { const l = ses(o.e.id, o.q).at(-1); return `<span>${EQ[o.q]}${l ? ', ' + setTxt(o.e.id, o.q, best(l)) + ', ' + ago(l.t) : ''}</span>${o.why ? `<span class="why">${esc(o.why)}</span>` : ''}`; };
-function lib() { return `<div class="in stack"><h1>Exercises</h1><input type="search" id="lq" data-i="lq" placeholder="Search" aria-label="Search exercises" value="${esc(ui.lq || '')}"><select id="lm" data-i="lm" aria-label="Muscle"><option value="">All muscles</option>${Object.entries(MUS).map(([k, n]) => `<option value="${k}" ${ui.lm === k ? 'selected' : ''}>${n}</option>`).join('')}</select><div id="ll">${libList()}</div><button class="btn" data-a="newex">Create your own exercise</button></div>`; }
+// All exercises, opened from the Explore button on the Train page.
+const exploreSheet = () => Object.assign(() => ({ t: 'Explore', b: `<input type="search" id="lq" data-i="lq" placeholder="Search" aria-label="Search exercises" value="${esc(ui.lq || '')}"><select id="lm" data-i="lm" aria-label="Muscle"><option value="">All muscles</option>${Object.entries(MUS).map(([k, n]) => `<option value="${k}" ${ui.lm === k ? 'selected' : ''}>${n}</option>`).join('')}</select><div id="ll">${libList()}</div><button class="btn" data-a="newex">Create your own exercise</button>` }), { explore: 1 });
 const find = (q, m) => { const t = norm(q || '').split(' ').filter(Boolean); return all().filter(e => (!m || (e.m[m] || 0) >= 20) && t.every(w => norm([e.n, ...e.al, ...Object.keys(e.m).filter(k => e.m[k] >= 30).map(k => MUS[k])].join(' ')).includes(w))).sort((a, b) => a.n.localeCompare(b.n)); };
 const libList = () => find(ui.lq, ui.lm).map(e => `<button class="pick flat" data-a="ex" data-e="${esc(e.id)}"><i><b>${esc(e.n)}</b><span>${MUS[Object.keys(e.m)[0]]}${lastEx()[e.id] ? ', last ' + ago(lastEx()[e.id].t) : ''}</span></i></button>`).join('') || '<p>No exercise matches.</p>';
 const histRow = (w, who) => `<button class="pick flat" data-a="view" data-w="${w.id}" ${who ? `data-p="${esc(who)}"` : ''}><i><b>${esc(w.name || dayName(w.day?.length ? w.day : dayM(w)))}</b><span>${dt(w.t)}, ${pl(wsets(w), 'set')}, ${nf(wvol(w), 0)} kg</span><span>${esc([...new Set(w.x.map(x => X(x.e).n))].slice(0, 4).join(', '))}</span></i></button>`;
@@ -323,7 +327,7 @@ async function show3() {
   } catch (err) { console.warn('3D view unavailable', err); el.remove(); }
 } let sheets = [];
 const paint = keep => { view3 = null; const y = dlg.scrollTop, s = sheets.at(-1); if (!s) { if (dlg.open) dlg.close(); dlg.innerHTML = ''; $('#main').inert = $('header').inert = false; return; } const o = s(); dlg.innerHTML = `<div class="top"><button class="btn" data-a="close">${sheets.length > 1 ? 'Back' : 'Close'}</button><h2>${o.t}</h2>${o.r || ''}</div><div class="in stack">${o.b}</div>`; if (!dlg.open) { dlg.show(); dlg.focus({ preventScroll: true }); $('#main').inert = $('header').inert = true; } /* not modal, so the tabs stay in use */ dlg.scrollTop = keep ? y : 0; charts(); show3(); };
-const open = f => { sheets.push(f); paint(); }, back = () => { sheets.pop(); paint(); if (!sheets.length) render(); }, closeAll = () => { sheets = []; paint(); render(); };
+const open = f => { const o = sheets.at(-1); if (o) o.y = dlg.scrollTop; sheets.push(f); paint(); }, back = () => { sheets.pop(); paint(); const o = sheets.at(-1); if (o?.y) dlg.scrollTop = o.y; if (!sheets.length) render(); }, closeAll = () => { sheets = []; paint(); render(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheets.length) A.close(); });
 let toastT; const toast = (m, act, f) => { const t = $('#toast') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'toast', className: 'toast' })); document.body.append(t); t.innerHTML = `<span>${esc(m)}</span>${act ? `<button>${act}</button>` : ''}`; t.hidden = false; if (act) t.lastChild.onclick = () => { t.hidden = true; f(); }; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, act ? 5500 : 3000); };
 
@@ -367,7 +371,7 @@ const setSheet = () => { const p = S.p; return { t: 'Settings', b: `<label class
   ${soc.me ? `<section class="sec"><h2>Social</h2><label class="chk"><input type="checkbox" id="shr" data-i="shr" ${p.share === false ? '' : 'checked'}>Share my workouts</label><p class="dim">The other person sees your finished workouts with notes, your records and your progress. Your body weight and any workout you have hidden are never shown.</p><label class="f">Name shown to others<small>Leave empty to use the name you joined with</small><input id="nick" data-i="nick" value="${esc(p.nick || '')}" maxlength="30" autocomplete="off"></label></section>` : ''}
   <section class="sec"><h2>Bar weight</h2><p class="dim">Switch on for a bar if you log only the plates. The app then adds the bar to weight lifted and progress.</p>${[['bb', 20], ['sm', 15], ['ez', 10]].map(([q, d]) => `<div class="row"><label class="chk grow"><input type="checkbox" id="bo-${q}" data-i="baron" data-q="${q}" ${p.bars?.[q]?.on ? 'checked' : ''}>${EQ[q]}, plates only</label><input style="width:92px;text-align:center" id="bk-${q}" data-i="barkg" data-q="${q}" inputmode="decimal" aria-label="${EQ[q]} weight in kg" value="${p.bars?.[q]?.kg ?? d}" autocomplete="off"><span>kg</span></div>`).join('')}<p class="sm dim">The Smith bar is a guess, as it varies between gyms.</p></section>
   <section class="sec"><h2>Import</h2><p class="dim">Choose the CSV file from Hevy, or a backup from this app. You can check everything before it is added.</p><input type="file" id="imp" data-i="imp" accept=".csv,.json,text/csv,application/json" aria-label="File to import" style="padding:8px"></section>
-  <section class="sec" id="bk" ${ui.dl ? '' : 'hidden'}><h2>Backup</h2><button class="btn" data-a="backup">Download all my data</button></section>${soc.me ? `<section class="sec"><h2>Account</h2><p class="dim">Logging out removes your log from this phone. It stays saved online.</p><div><button class="btn" data-a="logout">Log out</button></div></section>` : ''}<section class="sec"><h2>Credits</h2><p class="sm dim">The 3D body is based on MakeHuman (CC0). Its muscle shapes are adapted from BodyParts3D, Copyright 2008 Life Science Integrated Database Center, licensed under <a class="lnk" href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a>. The adapted body model is shared under the same license.</p></section>` }; };
+  <section class="sec" id="bk" ${ui.dl ? '' : 'hidden'}><h2>Backup</h2><button class="btn" data-a="backup">Download all my data</button></section>${soc.me ? `<section class="sec"><h2>Account</h2><p id="state">${esc(saveState)}</p><p class="dim">Logging out removes your log from this phone. It stays saved online.</p><div><button class="btn" data-a="logout">Log out</button></div></section>` : ''}<section class="sec"><h2>Credits</h2><p class="sm dim">The 3D body is based on MakeHuman (CC0). Its muscle shapes are adapted from BodyParts3D, Copyright 2008 Life Science Integrated Database Center, licensed under <a class="lnk" href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a>. The adapted body model is shared under the same license.</p></section>` }; };
 
 /* ---------- social ----------
    Your full log is private: data/users/<you>. Others only get copies of finished workouts you share.
@@ -551,7 +555,7 @@ const A = {
   ex: d => open(exSheet(d.e, d.q)), exeq: d => { ui.eq = d.q; paint(1); }, close: () => back(), settings: () => open(setSheet),
   split: d => open(splitSheet(d.e, d.q)), splitreset: d => { setEx(d.e, o => { delete o.v[d.q].m; }); back(); },
   splitsave: d => { const m = {}; document.querySelectorAll('.sp').forEach(i => { const v = num(i.value); if (v) m[i.dataset.m] = v; }); const t = sum(Object.values(m)); if (!t) return toast('Give at least one muscle a share'); const ks = Object.keys(m).sort((a, b) => m[b] - m[a]); for (const k of ks) m[k] = Math.round(100 * m[k] / t); m[ks[0]] += 100 - sum(Object.values(m)); for (const k of ks) if (!m[k]) delete m[k]; setV(d.e, d.q, { m }); back(); toast('Percentages saved'); },
-  newex: d => open(newSheet(d.n)), newsave: () => { const n = $('#nn').value.trim(), a = $('#nm').value, b = $('#n2').value, q = $('#nq').value; if (!n) return toast('Give it a name'); const id = 'c' + uid(); (S.p.custom ??= {})[id] = { n, m: b && b !== a ? { [a]: 70, [b]: 30 } : { [a]: 100 }, v: { [q]: { h: q === 'db' ? 2 : 1 } }, u: $('#nu').checked, t: false }; touch('prefs'); sheets.pop(); if (sheets.length && cur()) A.choose({ e: id, q }); else { paint(); render(); toast(n + ' added'); } },
+  explore: () => open(exploreSheet()), newex: d => open(newSheet(d.n)), newsave: () => { const n = $('#nn').value.trim(), a = $('#nm').value, b = $('#n2').value, q = $('#nq').value; if (!n) return toast('Give it a name'); const id = 'c' + uid(); (S.p.custom ??= {})[id] = { n, m: b && b !== a ? { [a]: 70, [b]: 30 } : { [a]: 100 }, v: { [q]: { h: q === 'db' ? 2 : 1 } }, u: $('#nu').checked, t: false }; touch('prefs'); sheets.pop(); if (sheets.length && cur() && !sheets.some(f => f.explore)) A.choose({ e: id, q }); else { paint(); render(); toast(n + ' added'); } },
   delex: d => { delete S.p.custom[d.e]; touch('prefs'); closeAll(); }, impgo: doImport,
   unclip: d => { const id = X(d.e).clip; setEx(d.e, o => { delete o.clip; }); paint(1); assets?.delete(id).catch(() => {}); },
   backup: async () => { try { await ui.dl.save({ filename: 'lift-log-backup.json', data: new Blob([JSON.stringify({ app: 'liftlog', w: S.w, p: S.p })], { type: 'application/json' }) }); } catch { toast('The download did not finish'); } },
