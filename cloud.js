@@ -59,7 +59,15 @@
     gate();
   }
   sb.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT' && me) setTimeout(() => location.reload()); if (e === 'TOKEN_REFRESHED') setTimeout(pull); });
-  window.liftlogLogout = async () => { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); for (const k of Object.keys(localStorage)) if (k.startsWith('liftlog')) localStorage.removeItem(k); me = null; window.liftlogGone = true; location.reload(); };
+  window.liftlogLogout = async () => { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); for (const k of Object.keys(localStorage)) if (k.startsWith('liftlog')) localStorage.removeItem(k); await caches.delete('liftlog-photos').catch(() => {}); me = null; window.liftlogGone = true; location.reload(); };
+
+  // Photos live in private storage, in the folder person/workout. The access rules decide who may open them.
+  const box = () => sb.storage.from('photos');
+  window.liftlogPhotos = {
+    async put(p, b) { await ready; const { error } = await box().upload(p, b, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error && !/exists/i.test(error.message)) throw error; },
+    async get(p) { await ready; const { data, error } = await box().download(p); if (error || !data) throw error || Error('none'); return data; },
+    async del(p) { await ready; const { error } = await box().remove([p]); if (error) throw error; }
+  };
 
   /* ---------- what the app asks for ---------- */
   const save = async ({ filename, data }) => { const b = data instanceof Blob ? data : new Blob([data], { type: 'application/json' }), f = new File([b], filename, { type: b.type }); if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (e) { if (e?.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };

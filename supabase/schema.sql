@@ -78,3 +78,16 @@ begin
 end $$;
 revoke all on function public.invite_take(text), public.invite_release(text), public.invite_finish(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.invite_take(text), public.invite_release(text), public.invite_finish(text, uuid, text) to service_role;
+
+-- Photos: a private bucket, each photo at person/workout/photo.jpg. The other person can open the photos of a workout
+-- only while that workout is shared (it has a feed document).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 3000000, array['image/jpeg']) on conflict (id) do nothing;
+create policy "see own photos and those of shared workouts" on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (select private.is_person()) and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (select 1 from public.docs d where d.kind = 'feed' and d.owner::text = (storage.foldername(objects.name))[1] and d.id = (storage.foldername(objects.name))[2])));
+create policy "add own photos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (select private.is_person()) and (storage.foldername(name))[1] = (select auth.uid())::text and array_length(storage.foldername(name), 1) = 2);
+create policy "delete own photos" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (select private.is_person()) and (storage.foldername(name))[1] = (select auth.uid())::text);
