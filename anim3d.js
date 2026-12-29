@@ -21,15 +21,13 @@ async function loadBody(base, v = '') { // v '-f' is the female body; it has its
 }
 // body.webp: red = part number x 6 (0-16 muscle groups, +17 under the shorts, 34 hair, 35 eye, 36 iris), green = shade, blue = how strongly colour shows (fades at tendons and edges)
 const IDS = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad'];
-const HAIR = [78, 60, 40, 216, 186, 138], LIPS = [236, 218, 210, 216, 140, 134], LASH = [232, 222, 218, 58, 42, 36], IRIS = [24, 14, 9, 134, 84, 44]; // female body: from, to
-const CLOTH = [186, 150, 222]; // lilac
+const HAIR = [78, 60, 40, 216, 186, 138], LIPS = [222, 220, 221, 196, 176, 174], LASH = [232, 230, 230, 58, 46, 40], IRIS = [24, 14, 9, 134, 84, 44]; // female body: from, to
 function paint(B, split) {
   const { px, nor } = B, mx = Math.max(...Object.values(split)), W = px.width, H = px.height, c = document.createElement('canvas'); c.width = W; c.height = H;
   const cx = c.getContext('2d'), o = cx.createImageData(W, H), q = o.data, s = px.data, w = IDS.map(k => split[k] ? .30 + .70 * split[k] / mx : 0);
   for (let i = 0; i < s.length; i += 4) {
     let id = Math.round(s[i] / 6); const a = s[i + 1] / 255; let r, g, b;
-    if (B.f && !id) { const k = s[i + 2] / 255 * .24; r = mix(234, 230, k) * a * 1.13; g = mix(218, 156, k) * a * 1.13; b = mix(208, 144, k) * a * 1.13; }
-    else if (id < 34) { const sh = id > 16; if (sh) id -= 17; const k = w[id] * Math.min(1, s[i + 2] / 215), m = sh ? B.f ? 1 : .26 : .93, t = sh ? B.f ? .86 : .70 : 1; const w0 = B.f ? sh ? CLOTH : [250, 233, 223] : [238, 238, 241]; r = mix(m * w0[0], 218 * t, k) * a * 1.13; g = mix(m * w0[1], 78 * t, k) * a * 1.13; b = mix(m * w0[2], 46 * t, k) * a * 1.13; }
+    if (id < 34) { const sh = id > 16; if (sh) id -= 17; const k = w[id] * Math.min(1, s[i + 2] / 215), m = sh ? .26 : .93, t = sh ? .70 : 1; const w0 = [238, 238, 241]; r = mix(m * w0[0], 218 * t, k) * a * 1.13; g = mix(m * w0[1], 78 * t, k) * a * 1.13; b = mix(m * w0[2], 46 * t, k) * a * 1.13; }
     else if (B.f && id > 33 && id !== 35 && id !== 36) { const e = id === 34 ? HAIR : id === 37 ? LIPS : id === 39 ? IRIS : LASH; r = mix(e[0], e[3], a); g = mix(e[1], e[4], a); b = mix(e[2], e[5], a); }
     else if (id === 34) { r = g = mix(205, 58, a); b = r * 1.02; } else { r = g = b = id === 35 ? 232 : 46; }
     q[i] = r; q[i + 1] = g; q[i + 2] = b; q[i + 3] = 255;
