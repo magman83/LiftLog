@@ -79,6 +79,27 @@ end $$;
 revoke all on function public.invite_take(text), public.invite_release(text), public.invite_finish(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.invite_take(text), public.invite_release(text), public.invite_finish(text, uuid, text) to service_role;
 
+-- Recovery codes: one per person, only a hash is stored, works once. Used by the password function only (service role).
+create table private.recovery (
+  uid uuid primary key references public.people (id) on delete cascade,
+  code_hash text not null unique,
+  made timestamptz not null default now(),
+  used_at timestamptz
+);
+alter table private.recovery enable row level security;
+revoke all on private.recovery from public, anon, authenticated;
+create function public.recovery_set(who uuid, h text) returns void language sql security definer set search_path = '' as $$
+  insert into private.recovery (uid, code_hash) values (who, h) on conflict (uid) do update set code_hash = excluded.code_hash, made = now(), used_at = null $$;
+create function public.recovery_made(who uuid) returns timestamptz language sql stable security definer set search_path = '' as
+$$ select made from private.recovery where uid = who and used_at is null $$;
+create function public.recovery_take(h text, mail text) returns uuid language sql security definer set search_path = '' as $$
+  update private.recovery r set used_at = now() from auth.users u
+  where r.code_hash = h and r.used_at is null and u.id = r.uid and lower(u.email) = lower(mail) returning r.uid $$;
+create function public.recovery_release(h text) returns void language sql security definer set search_path = '' as
+$$ update private.recovery set used_at = null where code_hash = h $$;
+revoke all on function public.recovery_set(uuid, text), public.recovery_made(uuid), public.recovery_take(text, text), public.recovery_release(text) from public, anon, authenticated;
+grant execute on function public.recovery_set(uuid, text), public.recovery_made(uuid), public.recovery_take(text, text), public.recovery_release(text) to service_role;
+
 -- Photos: a private bucket, each photo at person/workout/photo.jpg. The other person can open the photos of a workout
 -- only while that workout is shared (it has a feed document).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

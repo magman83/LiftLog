@@ -61,6 +61,17 @@
   sb.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT' && me) setTimeout(() => location.reload()); if (e === 'TOKEN_REFRESHED') setTimeout(pull); });
   window.liftlogLogout = async () => { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); for (const k of Object.keys(localStorage)) if (k.startsWith('liftlog')) localStorage.removeItem(k); await caches.delete('liftlog-photos').catch(() => {}); me = null; window.liftlogGone = true; location.reload(); };
 
+  // Passwords: the function decides, see supabase/functions/password.
+  const SAY = { password: 'Choose a longer or less common password.', same: 'That is already your password.', login: 'Log in again first.' };
+  const ask = async (job, more, token) => { const r = await fetch(base + '/functions/v1/password', { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, ...(token && { authorization: 'Bearer ' + token }) }, body: JSON.stringify({ job, ...more }) }), a = await r.json().catch(() => ({})); if (!r.ok) throw { say: SAY[a.error] || (a.error === 'code' ? 'That email and recovery code do not match, or the code has been used.' : 'Something went wrong. Try again.') }; return a; };
+  const mine = async (job, more) => { const { data } = await sb.auth.getSession(); if (!data?.session) throw Error('offline'); return ask(job, more, data.session.access_token); };
+  window.liftlogAccount = {
+    email: async () => (await sb.auth.getSession()).data?.session?.user?.email || '',
+    status: async () => (await mine('status')).made, code: async () => (await mine('code')).code,
+    // A new password ends every login, so this phone logs in again right away.
+    async change(password) { const email = await this.email(); await mine('change', { password }); for (let i = 0; i < 3; i++) { const { error } = await sb.auth.signInWithPassword({ email, password }).catch(error => ({ error })); if (!error) return true; await new Promise(f => setTimeout(f, 700)); } return false; }
+  };
+
   // Photos live in private storage, in the folder person/workout. The access rules decide who may open them.
   const box = () => sb.storage.from('photos');
   window.liftlogPhotos = {
@@ -75,24 +86,30 @@
 
   /* ---------- login screen ---------- */
   document.addEventListener('DOMContentLoaded', () => {
-    const f = $id('login'), err = t => { $id('lerr').textContent = t || ''; }; let join = false;
-    const mode = j => { join = j; for (const x of f.querySelectorAll('.new')) x.hidden = !j; $id('lcode').required = $id('lname').required = j; $id('lpass').autocomplete = j ? 'new-password' : 'current-password'; $id('lgo').textContent = j ? 'Create account' : 'Log in'; $id('lsw').textContent = j ? 'I already have an account' : 'I have an invite code'; $id('lh').textContent = j ? 'Join Lift Log' : 'Log in'; err(); };
-    $id('lsw').onclick = () => mode(!join);
+    const f = $id('login'), err = t => { $id('lerr').textContent = t || ''; }; let join = false, forgot = false;
+    const mode = m => {
+      join = m === 'join'; forgot = m === 'forgot'; const code = join || forgot;
+      $id('lcode').closest('label').hidden = !code; $id('lname').closest('label').hidden = !join; $id('lcode').required = code; $id('lname').required = join; $id('lcode').value = '';
+      $id('lcodet').textContent = forgot ? 'Recovery code' : 'Invite code'; $id('lpasst').textContent = forgot ? 'New password' : 'Password'; $id('lpass').autocomplete = code ? 'new-password' : 'current-password'; $id('lpass').value = '';
+      $id('lh').textContent = join ? 'Join Lift Log' : forgot ? 'New password' : 'Log in'; $id('lgo').textContent = join ? 'Create account' : forgot ? 'Save and log in' : 'Log in'; $id('lsw').textContent = code ? 'Back to log in' : 'I have an invite code'; $id('lfg').hidden = code; $id('lhelp').hidden = !forgot; err();
+    };
+    $id('lsw').onclick = () => mode(join || forgot ? '' : 'join'); $id('lfg').onclick = () => mode('forgot');
     f.onsubmit = async e => {
       e.preventDefault(); const email = $id('lmail').value.trim(), password = $id('lpass').value, b = $id('lgo'), was = b.textContent; err();
-      if (join && password.length < 10) return err('Use at least 10 characters in the password.');
+      if ((join || forgot) && password.length < 10) return err('Use at least 10 characters in the password.');
       b.disabled = true; b.textContent = 'One moment…';
       try {
         if (join) {
           const r = await fetch(base + '/functions/v1/join', { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY }, body: JSON.stringify({ code: $id('lcode').value, name: $id('lname').value, email, password }) }), a = await r.json().catch(() => ({}));
           if (!r.ok) throw { say: { code: 'That code is not valid, or it has already been used.', email: 'Check the email address.', password: 'Choose a longer or less common password.', name: 'Write your name.', exists: 'There is already an account with that email. Log in instead.' }[a.error] || 'Something went wrong. Try again.' };
         }
+        if (forgot) await ask('reset', { email, password, code: $id('lcode').value });
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw { say: error.status === 400 ? 'Wrong email or password.' : error.status === 429 ? 'Too many tries. Wait a few minutes.' : null };
         if (!(await whoIs()).some(p => p.id === data.user.id)) { await sb.auth.signOut(); throw { say: 'This account has no access to Lift Log.' }; }
-        $id('lpass').value = ''; enter(data.user.id);
+        mode(''); enter(data.user.id);
       } catch (x) { err(x?.say || 'No connection. Try again when you have signal.'); }
-      b.disabled = false; b.textContent = was;
+      b.disabled = false; if (b.textContent === 'One moment…') b.textContent = was;
     };
     start();
   });

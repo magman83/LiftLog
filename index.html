@@ -107,19 +107,21 @@ ol{margin:0;padding-left:22px}ol li{margin-bottom:8px;max-width:66ch}label.f{dis
 .start .chip.new{border-style:dashed}.start .lnk{color:#fff;text-decoration:underline;padding:0 4px}
 .prow{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:58px}.prow span{flex:1;padding-right:6px}.prow b{font-size:18px;line-height:1.2;display:block}.prow button{width:44px;font-size:20px;border-radius:10px;background:var(--soft)}.prow button:disabled{opacity:.35}
 .pick em{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;border:2px solid var(--line);color:var(--dim)}.pick em.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.rcode{font-size:27px;text-align:center;letter-spacing:.02em;padding:18px 6px;border-radius:12px;background:var(--soft);-webkit-user-select:all;user-select:all}#pwe{color:var(--red,#ff5a5f);font-weight:600}#pwe:empty{display:none}
 /* login */
 html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #login{display:none}.out #login{display:grid;position:absolute;inset:0;z-index:30;background:var(--deep);color:#fff;align-content:center;padding:calc(24px + var(--top)) 24px calc(24px + var(--sb))}.out body>:not(#login):not(script){visibility:hidden}
-#login>div{width:100%;max-width:420px;margin:auto}#login label{display:grid;gap:6px;font-weight:600}#login label[hidden]{display:none}#login input{background:#fff;color:#10142b;border:2px solid #fff;border-radius:10px;padding:10px 14px;min-height:50px;font-size:17px}#lerr{min-height:24px;font-weight:600;color:#ffd22e}#lsw{background:none;color:#fff;text-decoration:underline}
+#login>div{width:100%;max-width:420px;margin:auto}#login label{display:grid;gap:6px;font-weight:600}#login label[hidden]{display:none}#login input{background:#fff;color:#10142b;border:2px solid #fff;border-radius:10px;padding:10px 14px;min-height:50px;font-size:17px}#lerr{min-height:24px;font-weight:600;color:#ffd22e}#lsw,#lfg{background:none;color:#fff;text-decoration:underline}
 </style>
 <form id="login" class="onblue" novalidate>
   <div class="stack"><h1 id="lh">Log in</h1>
-  <label class="new" hidden>Invite code<input id="lcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <label class="new" hidden><span id="lcodet">Invite code</span><input id="lcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <label class="new" hidden>Your first name<input id="lname" autocomplete="given-name" maxlength="40"></label>
   <label>Email<input id="lmail" type="email" autocomplete="username" autocapitalize="off" required></label>
-  <label>Password<input id="lpass" type="password" autocomplete="current-password" required></label>
+  <label><span id="lpasst">Password</span><input id="lpass" type="password" autocomplete="current-password" required></label>
+  <p id="lhelp" class="sm" hidden>You make the recovery code in Settings, under Account. No code? If another phone is still logged in, change the password there.</p>
   <p id="lerr" role="alert"></p>
-  <button class="btn go big" id="lgo">Log in</button><button type="button" class="btn" id="lsw">I have an invite code</button></div>
+  <button class="btn go big" id="lgo">Log in</button><button type="button" class="btn" id="lfg">Forgot password?</button><button type="button" class="btn" id="lsw">I have an invite code</button></div>
 </form>
 <script src="supabase.js"></script>
 <script src="cloud.js"></script>
