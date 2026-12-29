@@ -1,4 +1,4 @@
-// Keeps Lift log working without signal. FILES is written by build.py: every file with a fingerprint of its content.
+// Keeps Lift Log working without signal. FILES is written by build.py: every file with a fingerprint of its content.
 const FILES = {/*FILES*/}, LATER = /^(body|three)/; // large files are kept the first time they are used
 const NAME = 'liftlog-files', here = new URL('./', location).href, slot = f => here + '__' + FILES[f] + '/' + f;
 const fetchNew = f => fetch(here + f, { cache: 'reload' }).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r; });

@@ -1,4 +1,4 @@
-// Login and online storage for Lift log (Supabase).
+// Login and online storage for Lift Log (Supabase).
 // The key below is a publishable key: it is meant to be public. What anyone may read or change is decided by the
 // access rules in the database (see supabase/schema.sql), never by this file.
 {
@@ -53,7 +53,7 @@
     const { data, error } = await sb.auth.getSession(), u = data?.session?.user?.id, old = store.get('liftlog-me'); people = store.get('liftlog-people') || [];
     if (u) {
       if (people.some(p => p.id === u)) { enter(u); whoIs().catch(() => {}); return; }
-      try { if (!(await whoIs()).some(p => p.id === u)) { await sb.auth.signOut(); return gate('This account has no access to Lift log.'); } return enter(u); } catch { return gate('No connection. Try again when you have signal.'); }
+      try { if (!(await whoIs()).some(p => p.id === u)) { await sb.auth.signOut(); return gate('This account has no access to Lift Log.'); } return enter(u); } catch { return gate('No connection. Try again when you have signal.'); }
     }
     if (error && old && localStorage.getItem(LOGIN)) return enter(old); // no signal and the login needs renewing: keep working on this phone
     gate();
@@ -76,7 +76,7 @@
   /* ---------- login screen ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     const f = $id('login'), err = t => { $id('lerr').textContent = t || ''; }; let join = false;
-    const mode = j => { join = j; for (const x of f.querySelectorAll('.new')) x.hidden = !j; $id('lcode').required = $id('lname').required = j; $id('lpass').autocomplete = j ? 'new-password' : 'current-password'; $id('lgo').textContent = j ? 'Create account' : 'Log in'; $id('lsw').textContent = j ? 'I already have an account' : 'I have an invite code'; $id('lh').textContent = j ? 'Join Lift log' : 'Log in'; err(); };
+    const mode = j => { join = j; for (const x of f.querySelectorAll('.new')) x.hidden = !j; $id('lcode').required = $id('lname').required = j; $id('lpass').autocomplete = j ? 'new-password' : 'current-password'; $id('lgo').textContent = j ? 'Create account' : 'Log in'; $id('lsw').textContent = j ? 'I already have an account' : 'I have an invite code'; $id('lh').textContent = j ? 'Join Lift Log' : 'Log in'; err(); };
     $id('lsw').onclick = () => mode(!join);
     f.onsubmit = async e => {
       e.preventDefault(); const email = $id('lmail').value.trim(), password = $id('lpass').value, b = $id('lgo'), was = b.textContent; err();
@@ -89,7 +89,7 @@
         }
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw { say: error.status === 400 ? 'Wrong email or password.' : error.status === 429 ? 'Too many tries. Wait a few minutes.' : null };
-        if (!(await whoIs()).some(p => p.id === data.user.id)) { await sb.auth.signOut(); throw { say: 'This account has no access to Lift log.' }; }
+        if (!(await whoIs()).some(p => p.id === data.user.id)) { await sb.auth.signOut(); throw { say: 'This account has no access to Lift Log.' }; }
         $id('lpass').value = ''; enter(data.user.id);
       } catch (x) { err(x?.say || 'No connection. Try again when you have signal.'); }
       b.disabled = false; b.textContent = was;

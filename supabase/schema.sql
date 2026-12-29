@@ -1,4 +1,4 @@
--- Storage and access rules for Lift log, as applied to the database.
+-- Storage and access rules for Lift Log, as applied to the database.
 -- In short: a logged-in person who joined with an invite code can read and change their own documents,
 -- and read the documents the other person shares (member, feed, talk). Private logs (log) are only for their owner.
 -- Everyone else, logged in or not, gets nothing.
@@ -6,7 +6,7 @@
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
--- The two people who may use Lift log. Only an invite code can add someone (see functions/join).
+-- The two people who may use Lift Log. Only an invite code can add someone (see functions/join).
 create table public.people (
   id uuid primary key references auth.users (id) on delete cascade,
   role text not null check (role in ('owner', 'partner')),

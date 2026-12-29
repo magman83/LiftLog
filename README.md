@@ -1,4 +1,4 @@
-# Lift log
+# Lift Log
 
 A private workout tracker for two people. This repository holds the app only. Workouts are stored in a database that needs a login, and are not here.
 
