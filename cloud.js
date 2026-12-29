@@ -72,6 +72,10 @@
     async change(password) { const email = await this.email(); await mine('change', { password }); for (let i = 0; i < 3; i++) { const { error } = await sb.auth.signInWithPassword({ email, password }).catch(error => ({ error })); if (!error) return true; await new Promise(f => setTimeout(f, 700)); } return false; }
   };
 
+  // Heart rate from Garmin, see supabase/functions/garmin.
+  const GSAY = { key: 'Garmin did not accept that key. Copy the whole key and try again.', expired: 'Your Garmin key has expired. Make a new one.', none: 'Connect Garmin first.', busy: 'Garmin is busy. Try again in a few minutes.', garmin: 'Garmin did not answer. Try again later.', login: 'Log in again first.' };
+  window.liftlogGarmin = async (job, more) => { const { data } = await sb.auth.getSession(); if (!data?.session) throw Error('offline'); const r = await fetch(base + '/functions/v1/garmin', { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ job, ...more }) }), a = await r.json().catch(() => ({})); if (!r.ok) throw { code: a.error, say: GSAY[a.error] || 'Something went wrong. Try again.' }; return a; };
+
   // Photos live in private storage, in the folder person/workout. The access rules decide who may open them.
   const box = () => sb.storage.from('photos');
   window.liftlogPhotos = {

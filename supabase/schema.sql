@@ -100,6 +100,32 @@ $$ update private.recovery set used_at = null where code_hash = h $$;
 revoke all on function public.recovery_set(uuid, text), public.recovery_made(uuid), public.recovery_take(text, text), public.recovery_release(text) from public, anon, authenticated;
 grant execute on function public.recovery_set(uuid, text), public.recovery_made(uuid), public.recovery_take(text, text), public.recovery_release(text) to service_role;
 
+-- Garmin keys: one per person, the key itself lies encrypted in Vault. Used by the garmin function only (service role).
+create table private.garmin (
+  uid uuid primary key references public.people (id) on delete cascade,
+  secret uuid not null,
+  added timestamptz not null default now()
+);
+alter table private.garmin enable row level security;
+revoke all on private.garmin from public, anon, authenticated;
+create function private.garmin_clean() returns trigger language plpgsql security definer set search_path = '' as
+$$ begin delete from vault.secrets where id = old.secret; return old; end $$;
+revoke all on function private.garmin_clean() from public, anon, authenticated;
+create trigger garmin_clean after delete on private.garmin for each row execute function private.garmin_clean();
+create function public.garmin_set(who uuid, k text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from private.garmin where uid = who;
+  insert into private.garmin (uid, secret) values (who, vault.create_secret(k));
+end $$;
+create function public.garmin_added(who uuid) returns timestamptz language sql stable security definer set search_path = '' as
+$$ select added from private.garmin where uid = who $$;
+create function public.garmin_key(who uuid) returns text language sql stable security definer set search_path = '' as
+$$ select s.decrypted_secret from private.garmin g join vault.decrypted_secrets s on s.id = g.secret where g.uid = who $$;
+create function public.garmin_off(who uuid) returns void language sql security definer set search_path = '' as
+$$ delete from private.garmin where uid = who $$;
+revoke all on function public.garmin_set(uuid, text), public.garmin_added(uuid), public.garmin_key(uuid), public.garmin_off(uuid) from public, anon, authenticated;
+grant execute on function public.garmin_set(uuid, text), public.garmin_added(uuid), public.garmin_key(uuid), public.garmin_off(uuid) to service_role;
+
 -- Photos: a private bucket, each photo at person/workout/photo.jpg. The other person can open the photos of a workout
 -- only while that workout is shared (it has a feed document).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
