@@ -131,7 +131,8 @@
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r?.update().catch(() => {}); })).catch(() => {});
     // Fetch the 3D parts in the background once, so the animations also work in a gym without signal.
     ready.then(() => setTimeout(async () => { try { if (!navigator.serviceWorker.controller) return; const f = localStorage.getItem('liftlog-body') === 'f' ? '-f' : '', have = (await (await caches.open('liftlog-files')).keys()).map(r => r.url.split('/').pop()); for (const n of ['three.module.min.js', `body${f}.json`, `body${f}.webp`, `body${f}-n.webp`]) if (!have.includes(n)) await (await fetch(n)).blob(); } catch {} }, 12000));
-    const go = () => { if (due && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) location.reload(); };
+    const typed = () => document.documentElement.classList.contains('out') && ['lpass', 'lcode'].some(i => $id(i).value); // never clear a half-filled login page
+    const go = () => { if (due && !typed() && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) location.reload(); };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { due = true; go(); } }); document.addEventListener('focusout', () => setTimeout(go, 400));
   }
 }
