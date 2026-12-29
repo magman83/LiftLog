@@ -8,7 +8,7 @@ const MUS = {
 };
 const EQ = {
   bb: 'Barbell', db: 'Dumbbell', sm: 'Smith machine', ma: 'Machine', cb: 'Cable', bw: 'Bodyweight',
-  ez: 'EZ bar', kb: 'Kettlebell', tb: 'Trap bar', bd: 'Band', pl: 'Plate', rp: 'Rope', ba: 'Bar' // rope and bar hang on a cable
+  ez: 'EZ bar', kb: 'Kettlebell', tb: 'Trap bar', bd: 'Band', pl: 'Plate', rp: 'Rope', ba: 'Bar', vg: 'V-grip', wb: 'Wide bar' // these four hang on a cable
 };
 const DAYS = [
   ['Push', 'ch fd sd tr'], ['Pull', 'la ub rd bi fo'], ['Legs', 'qu ha gl ca ad'],
@@ -22,7 +22,7 @@ const PART = { uc: ['ch', 'Upper chest'], mc: ['ch', 'Mid chest'], lc: ['ch', 'L
 const HEADS = {
   ch: { '': '30 42 28', bench: '30 42 28', incline: '55 30 15', fly: '28 46 26', dip: '12 33 55', cgbench: '38 38 24', decline: '15 35 50', pushup: '27 43 30', frontraise: '90 10 0', pullover: '20 35 45' },
   bi: { '': '38 37 25', curl: '38 37 25', hammer: '28 17 55', behindcurl: '58 22 20', inclinecurl: '55 25 20', preacher: '22 48 30', preachham: '17 25 58', concurl: '25 45 30', revcurl: '18 12 70',
-    chinup: '35 35 30', pullup: '28 27 45', pulldown: '28 27 45', seatedrow: '32 28 40', bentrow: '28 27 45', onerow: '30 25 45', csrow: '30 25 45', tbar: '30 25 45', facepull: '35 30 35', uprow: '30 20 50' }
+    chinup: '35 35 30', pullup: '28 27 45', pulldown: '28 27 45', seatedrow: '30 25 45', 'seatedrow|wb': '26 22 52', seatedma: '30 25 45', bentrow: '28 27 45', onerow: '30 25 45', csrow: '30 25 45', tbar: '30 25 45', facepull: '35 30 35', uprow: '30 20 50' }
 };
 for (const g in HEADS) for (const e in HEADS[g]) HEADS[g][e] = HEADS[g][e].split(' ').map(Number);
 
@@ -44,7 +44,8 @@ kickback|Triceps kickback|tr95 rd5|db*1,cb|u|tricep kickback|Lean forward with y
 arnold|Arnold press|fd48 sd30 tr22|db||arnold press|Start with your palms facing you at shoulder height.;Turn your palms forward as you press up.;Reverse the same path on the way down.
 pulldown|Lat pulldown|la55 bi22 ub18 fo5|cb,ma:la58 bi20 ub18 fo4,bd||lat pulldown close grip;close grip pulldown;wide grip lat pulldown;reverse grip lat pulldown;iso-lateral pulldown|Sit with your thighs secured and lean back slightly.;Pull your elbows down towards your ribs until the bar is near your upper chest.;Let your arms go fully straight again under control.
 pullup|Pull-up|la52 bi22 ub18 fo8|bw,bd||pull up;pullup;pull up weighted;wide pull up|Hang with straight arms and your palms facing away.;Pull your chest towards the bar by driving your elbows down.;Lower all the way under control.
-seatedrow|Seated row|ub42 la32 bi16 rd10|cb,ma:ub44 la32 bi14 rd10||seated cable row;seated cable row v grip;cable row;seated row machine;iso-lateral row;low row|Sit tall with a slight bend in your knees.;Pull towards your stomach and bring your shoulder blades together.;Reach forward again without rounding your lower back.
+seatedrow|Seated cable row|la38 ub36 bi18 rd8|vg,wb:ub46 la25 bi12 rd13 sd4|o|seated row;seated cable row v grip;seated cable row bar grip;seated cable row bar wide grip;cable row;low row|Sit tall with a slight bend in your knees.;V-grip: pull to your stomach with your elbows close to your body. Wide bar: pull to your lower chest with your elbows out to the sides.;Bring your shoulder blades together, then reach forward again without rounding your lower back.
+seatedma|Seated row machine|ub44 la32 bi14 rd10|ma||seated row machine;machine row;iso-lateral row;iso-lateral low row|Set the seat so the handles are level with your stomach and your chest rests on the pad.;Pull your elbows back past your body and bring your shoulder blades together.;Reach forward slowly without your chest leaving the pad.
 bentrow|Bent-over row|ub38 la32 bi13 rd9 lb8|bb,db:ub38 la35 bi14 rd9 lb4,sm:ub40 la33 bi13 rd9 lb5,cb||bent over row;barbell row;pendlay row|Hinge at your hips with a flat back.;Pull towards your lower ribs or stomach.;Lower under control without changing your back angle.
 onerow|One-arm row|la44 ub32 bi15 rd9|db*1,cb,ma,kb*1|u|dumbbell row;single arm row;single arm cable row;one arm dumbbell row|Support yourself on a bench with a flat back.;Pull your elbow towards your hip.;Lower until your arm is straight without twisting your body.
 curl|Biceps curl|bi82 fo18|db,ez,bb,cb*1:bi85 fo15,ma:bi88 fo12||bicep curl;ez bar biceps curl;machine curl;cable curl|Stand tall with your elbows by your sides.;Curl up without swinging your body.;Lower until your arms are almost straight.
