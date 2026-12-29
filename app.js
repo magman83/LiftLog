@@ -17,7 +17,7 @@ const sum = a => a.reduce((x, y) => x + y, 0), pl = (n, w) => n + ' ' + w + (n =
    S.p  = preferences: {ex:{id:{v:{equipment:{h,m}},u,note,clip}},custom:{},bars:{},bw,bwvol,rest,sound,skip:{}} */
 let S = { w: {}, p: {}, dirty: {}, del: {}, seen: 0 }, lsOK = true, rev = 0, saveT, flushT, col = null, assets = null, fresh = false, flushing = false, fail = '';
 const soc = { why: '', me: null, people: {}, members: {}, talk: {}, prof: {}, feed: null, sent: '', seen: 0 }; // shared part, see "social" below
-let ui = { tab: 'train', sel: [], range: 28, mode: 'pct', wk: 0 };
+let ui = { tab: 'train', sel: [], mu: '30', mode: 'pct', wk: 0 };
 try { const j = localStorage.getItem('liftlog'); if (j) S = { ...S, ...JSON.parse(j) }; ui.tab = localStorage.getItem('liftlog-tab') || 'train'; if (!['train', 'stats', 'hist', 'social'].includes(ui.tab)) ui.tab = 'train'; ui.mode = localStorage.getItem('liftlog-mode') === 'sets' ? 'sets' : 'pct'; } catch { lsOK = false; }
 const writeLS = () => { clearTimeout(saveT); if (window.liftlogGone) return; /* logging out clears this phone */ try { localStorage.setItem('liftlog', JSON.stringify(S)); lsOK = true; } catch { lsOK = false; } };
 const touch = id => { rev++; const now = Date.now(); if (id === 'prefs') S.p.u = now; else if (S.w[id]) S.w[id].u = now; S.dirty[id] = now; clearTimeout(saveT); saveT = setTimeout(writeLS, 250); clearTimeout(flushT); flushT = setTimeout(flush, 1200); status(); };
@@ -360,18 +360,20 @@ const seg = (key, opts) => `<div class="seg">${opts.map(([v, n]) => `<button dat
 // How many workouts had each exercise, most often first
 const keepY = () => { const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; };
 const SPAN = [['30', 'Last 30 days'], ['3m', 'Last 3 months'], ['12m', 'Year'], ['all', 'All time']];
+// The muscle map can also show one week at a time, with its days
+const spans = f => f === 'mu' ? [['wk', 'Week'], ...SPAN] : SPAN;
 const spanFrom = p => { const t = new Date(); if (p === '30') t.setDate(t.getDate() - 30); else if (p === 'all') return 0; else t.setMonth(t.getMonth() - parseInt(p)); return t.getTime(); };
-const spanBtn = f => `<button class="btn drop" data-a="spmenu" data-f="${f}" aria-haspopup="dialog">${SPAN.find(x => x[0] === (ui[f] || '30'))[1]}${svg('<path d="M6 9.500l6 6 6-6"/>')}</button>`;
+const spanBtn = f => `<button class="btn drop" data-a="spmenu" data-f="${f}" aria-haspopup="dialog">${spans(f).find(x => x[0] === (ui[f] || '30'))[1]}${svg('<path d="M6 9.500l6 6 6-6"/>')}</button>`;
 const often = p => { const since = spanFrom(p); return Object.entries(idx()).map(([k, a]) => { const i = k.lastIndexOf('|'), b = a.filter(z => z.t >= since); return { id: k.slice(0, i), q: k.slice(i + 1), n: new Set(b.map(z => z.w)).size, t: b.at(-1)?.t || 0 }; }).filter(x => x.n).sort((a, b) => b.n - a.n || b.t - a.t); };
 const distr = () => { const p = ui.ed || '30', a = often(p), m = ui.edn ? a.length : 7; return `<section class="sec big1"><h1>Exercise distribution</h1>${spanBtn('ed')}${a.length ? `<div>${a.slice(0, m).map(x => `<button class="pick flat od" data-a="ex" data-e="${esc(x.id)}" data-q="${x.q}">${pic(x.id, x.q)}<i><b>${vname(x.id, x.q)}</b><span>${pl(x.n, 'time')}</span></i>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`).join('')}</div>${a.length > 7 ? `<button class="btn" data-a="edall">${ui.edn ? 'Show fewer' : `Show all ${a.length}`}</button>` : ''}` : '<p>No exercises in this period.</p>'}</section>`; };
 const vname = (id, q) => `${esc(X(id).n)}, ${low(q)}`;
 function stats() {
   if (!done().length) return `<div class="in stack"><h1>Muscle distribution</h1>${fig({})}<p>After your first workout this body fills with colour: the more sets a muscle gets, the redder it turns. Progress needs at least three sessions of an exercise over two weeks.</p><div><button class="btn" data-a="settings">Import from Hevy</button></div></div>`;
-  const wk = ui.range == 7, a = wk ? new Date(week0(Date.now())) : null; if (a) a.setDate(a.getDate() + 7 * ui.wk); const since = wk ? a.getTime() : ui.range ? Date.now() - ui.range * DAY : 0, z = wk ? new Date(a) : null; if (z) z.setDate(z.getDate() + 7); const ws = done().filter(w => w.t >= since && (!z || w.t < z.getTime()));
+  const wk = ui.mu === 'wk', a = wk ? new Date(week0(Date.now())) : null; if (a) a.setDate(a.getDate() + 7 * ui.wk); const since = wk ? a.getTime() : spanFrom(ui.mu), z = wk ? new Date(a) : null; if (z) z.setDate(z.getDate() + 7); const ws = done().filter(w => w.t >= since && (!z || w.t < z.getTime()));
   const sets = ui.mode === 'sets', h = sets ? setHit(ws) : hit(ws), tot = sum(Object.values(h)), r = Object.keys(MUS).map(k => [k, h[k] || 0]).sort((a, b) => b[1] - a[1]), mx = r[0][1] || 1;
   const days = wk ? [...Array(7)].map((_, i) => { const d = new Date(a); d.setDate(d.getDate() + i); return { d, w: ws.find(w => mid(w.t) === d.getTime()) }; }) : [], last = wk && days[6].d;
   const ts = trends(spanFrom(ui.pr || '30')), st = stalled(), rc = records().slice(0, 8);
-  return `<div class="in stack"><h1>Muscle distribution</h1>${coachCard()}${seg('range', [[7, 'Week'], [28, '4 weeks'], [0, 'All time']])}
+  return `<div class="in stack"><h1>Muscle distribution</h1>${coachCard()}${spanBtn('mu')}
   ${wk ? `<div class="wk"><button data-a="wk" data-by="-1" aria-label="Week before">‹</button><b>${a.getMonth() === last.getMonth() ? a.getDate() : dt(a, { day: 'numeric', month: 'short' })}–${dt(last, { day: 'numeric', month: 'long', year: 'numeric' })}</b><button data-a="wk" data-by="1" aria-label="Week after" ${ui.wk < 0 ? '' : 'disabled'}>›</button></div><div class="wd">${days.map(({ d, w }) => `<button ${w ? `data-a="view" data-w="${w.id}" class="on"` : 'disabled'} aria-label="${dt(d)}${w ? ', open workout' : ', no workout'}"><span>${dt(d, { weekday: 'narrow' })}</span><b class="num">${d.getDate()}</b></button>`).join('')}</div>` : ''}
   <div class="seg"><button data-a="mode" data-v="pct" aria-pressed="${!sets}">Percentages</button><button data-a="mode" data-v="sets" aria-pressed="${sets}">Total sets</button></div>
   ${ws.length ? '' : '<p>No workouts in this period.</p>'}<div class="bm">${fig(rel(h))}</div>
@@ -624,7 +626,7 @@ function doImport() {
   for (const h in T) { const o = T[h]; if (!o.e) { o.e = 'c' + uid(); (S.p.custom ??= {})[o.e] = { n: h.replace(/\s*\(.*\)/, ''), m: { [o.m]: 100 }, v: { [o.q]: { h: o.q === 'db' ? 2 : 1 } }, u: /single|one.?(arm|leg)/i.test(h), t: !o.rp }; } else if (!X(o.e).v[o.q]) setV(o.e, o.q, { h: o.q === 'db' ? 2 : 1 }); rev++; }
   touch('prefs');
   for (const id in W) if (!S.w[id] && W[id].x.length) { const w = W[id]; w.x = w.x.map(x => { const o = T[x.h], tm = X(o.e).t; const hv = half && o.q === 'db' && X(o.e).v.db.h === 2; return { e: o.e, q: o.q, ...(x.o && { o: x.o }), s: x.s.map(({ sec, ...s }) => ({ ...s, k: /assist/i.test(x.h) ? null : hv && s.k ? s.k / 2 : s.k, r: tm ? sec || s.r : s.r })).filter(s => s.r) }; }).filter(x => x.s.length); if (w.x.length) { S.w[id] = w; touch(id); n++; } }
-  ui.imp = null; writeLS(); sheets = []; ui.tab = 'stats'; ui.range = 0; paint(); render(); $('#main').scrollTop = 0; toast(pl(n, 'workout') + ' imported');
+  ui.imp = null; writeLS(); sheets = []; ui.tab = 'stats'; ui.mu = 'all'; paint(); render(); $('#main').scrollTop = 0; toast(pl(n, 'workout') + ' imported');
 }
 
 /* ---------- clock ---------- */
@@ -679,7 +681,7 @@ const A = {
   lr: d => { const w = cur(), x = w.x[d.i]; x.lr = x.lr ? 0 : 1; for (const s of x.s) if (x.lr) s.rr ??= s.r ?? null; else delete s.rr; touch(w.id); redraw(); },
   rmx: d => { const w = cur(), i = +d.i, [x] = w.x.splice(i, 1); touch(w.id); redraw(); toast('Exercise removed', 'Undo', () => { w.x.splice(i, 0, x); touch(w.id); redraw(); }); },
   finish: () => { if (!wsets(active())) return toast('Tick at least one set first'); open(finSheet); },
-  save: () => { const w = active(); w.x = w.x.map(x => ({ ...x, s: x.s.filter(s => s.d) })).filter(x => x.s.length); w.end = Date.now(); delete w.taken; tidy(w); touch(w.id); writeLS(); ui.tab = 'stats'; ui.range = 7; ui.wk = 0; closeAll(); $('#main').scrollTop = 0; toast('Workout saved'); },
+  save: () => { const w = active(); w.x = w.x.map(x => ({ ...x, s: x.s.filter(s => s.d) })).filter(x => x.s.length); w.end = Date.now(); delete w.taken; tidy(w); touch(w.id); writeLS(); ui.tab = 'stats'; ui.mu = 'wk'; ui.wk = 0; closeAll(); $('#main').scrollTop = 0; toast('Workout saved'); },
   discard: () => { const w = active(); phDrop(w); drop(w.id); render(); toast('Workout discarded', 'Undo', () => { delete S.del[w.id]; S.w[w.id] = w; phBack(w); touch(w.id); render(); }); },
   cal: () => { open(calSheet); dlg.scrollTop = 1e6; },
   calday: (d, b) => { const ids = d.w.split(' ').filter(i => S.w[i]); if (ids.length < 2) return ids[0] && A.view({ w: ids[0] }); openMenu(b, ids.map(i => `<button data-a="view" data-w="${esc(i)}">${svg(ICON.train)}<span>${esc(wname(S.w[i]))}, ${new Date(S.w[i].t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span></button>`).join('')); },
@@ -695,9 +697,9 @@ const A = {
   reply: d => { ui.re = { w: $('#talk').dataset.w, c: d.c, n: d.n }; const e = $('#ret'); e.hidden = false; e.firstElementChild.textContent = 'Replying to ' + d.n; $('#msg').focus(); }, unreply: () => { ui.re = null; $('#ret').hidden = true; },
   clike: d => say(d.p, d.w, o => { o.cl = { ...o.cl }; if (o.cl[d.c]) delete o.cl[d.c]; else o.cl[d.c] = Date.now(); }), unsay: d => say(d.p, d.w, o => { o.c = (o.c || []).filter(c => c.id !== d.c); }),
   mode: d => { ui.mode = d.v; try { localStorage.setItem('liftlog-mode', d.v); } catch {} const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; }, wk: d => { ui.wk = Math.min(0, ui.wk + +d.by); const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; },
-  spmenu: (d, b) => { const now = ui[d.f] || '30'; openMenu(b, SPAN.map(([k, n]) => `<button data-a="span" data-f="${d.f}" data-k="${k}" aria-pressed="${now === k}"><span class="grow">${n}</span>${now === k ? svg('<path d="M5 12.500l5 5L19 7"/>') : ''}</button>`).join('')); },
-  span: d => { ui[d.f] = d.k; keepY(); }, edall: () => { ui.edn = !ui.edn; keepY(); },
-  more: () => { ui.hn = (ui.hn || 12) + 20; render(); }, seg: d => { ui[d.k] = +d.v; keepY(); },
+  spmenu: (d, b) => { const now = ui[d.f] || '30'; openMenu(b, spans(d.f).map(([k, n]) => `<button data-a="span" data-f="${d.f}" data-k="${k}" aria-pressed="${now === k}"><span class="grow">${n}</span>${now === k ? svg('<path d="M5 12.500l5 5L19 7"/>') : ''}</button>`).join('')); },
+  span: d => { ui[d.f] = d.k; if (d.f === 'mu') ui.wk = 0; keepY(); }, edall: () => { ui.edn = !ui.edn; keepY(); },
+  more: () => { ui.hn = (ui.hn || 12) + 20; render(); },
   ex: d => open(exSheet(d.e, d.q)), exeq: d => { ui.eq = d.q; paint(1); }, close: () => back(), settings: () => open(setSheet),
   split: d => open(splitSheet(d.e, d.q)), splitreset: d => { setEx(d.e, o => { delete o.v[d.q].m; }); back(); },
   splitsave: d => { const m = {}; document.querySelectorAll('.sp').forEach(i => { const v = num(i.value); if (v) m[i.dataset.m] = v; }); const t = sum(Object.values(m)); if (!t) return toast('Give at least one muscle a share'); const ks = Object.keys(m).sort((a, b) => m[b] - m[a]); for (const k of ks) m[k] = Math.round(100 * m[k] / t); m[ks[0]] += 100 - sum(Object.values(m)); for (const k of ks) if (!m[k]) delete m[k]; setV(d.e, d.q, { m }); back(); toast('Percentages saved'); },
