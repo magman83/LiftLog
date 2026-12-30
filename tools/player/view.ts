@@ -17,6 +17,8 @@ const textures = new Map<string, Promise<ImageBitmap | HTMLImageElement>>()
 
 export const has = (k: string) => k in CLIPS
 export const keys = () => Object.keys(CLIPS)
+/** For the tools that draw pictures. */
+export const clips = CLIPS, mistakes = MISTAKES
 
 const picture = (url: string) => { let p = textures.get(url); if (!p) { p = new THREE.ImageLoader().loadAsync(url); p.catch(() => textures.delete(url)); textures.set(url, p) } return p }
 
