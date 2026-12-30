@@ -5,7 +5,8 @@ A private workout tracker for two people. This repository holds the app only. Wo
 - `index.html`, `app.js`, `lib.js`: the app and its exercise list
 - `cloud.js`: login and online storage (Supabase). The key in it is a publishable key, which is meant to be public. The access rules are in `supabase/schema.sql`
 - `anim3d.js`, `ex3d/`: the 3D exercises (built from `tools/player`)
-- `map*`, `thumbs*`: body maps and small exercise pictures
+- `map*`, `thumbs*`, `stretch*`: body maps and small exercise pictures (made with `tools/map` and `tools/player/thumbs.py`)
+- `tools/player/stretches.txt`: the stretches with their instructions. 22 of their movements are Lift Log's own, made in `tools/player/motions` with the motion tools of TalktoFit 3D Exercises
 - `sw.js`: keeps the app working without signal. Run `python3 tools/build.py` before every update
 
 ## Credits

@@ -1,5 +1,5 @@
 // Keeps Lift Log working without signal. FILES is written by build.py: every file with a fingerprint of its content.
-const FILES = {/*FILES*/}, X3 = '/*X3*/', LATER = /^three/; // large files are kept the first time they are used
+const FILES = {/*FILES*/}, X3 = '/*X3*/', LATER = /^(three|stretch)/; // large files are kept the first time they are used
 const NAME = 'liftlog-files', here = new URL('./', location).href, slot = f => here + '__' + (f.startsWith('ex3d/') ? X3 : FILES[f]) + '/' + f; // ex3d: the 3D exercises, kept as they are looked at
 const fetchNew = f => fetch(here + f, { cache: 'reload' }).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r; });
 self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(NAME); await Promise.all(Object.keys(FILES).filter(f => !LATER.test(f)).map(async f => { if (!await c.match(slot(f))) await c.put(slot(f), await fetchNew(f)); })); await self.skipWaiting(); })()));

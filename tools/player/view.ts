@@ -6,8 +6,10 @@ import * as THREE from 'three'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
-import { CLIPS, MISTAKES, TIPS } from './clips'
+import * as gym from './clips'
+import { CLIPS2, MISTAKES2, TIPS2 } from './stretch'
 
+const CLIPS = { ...gym.CLIPS, ...CLIPS2 }, TIPS = { ...gym.TIPS, ...TIPS2 }, MISTAKES = { ...gym.MISTAKES, ...MISTAKES2 }
 const FOV = 6, RED = 0xe22a16, STEEL = [0xd4dcde, 0xbac1c2]
 const BEHIND = new Set(['la', 'ub', 'rd', 'lb', 'ca'])
 interface View { at: THREE.Vector3; yaw: number; pit: number; tall: number; wide: number }
@@ -56,14 +58,14 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
 
   // Colour: the hardest working muscle is full red, the others follow the percentages of the exercise
   const top = Math.max(...Object.values(split)) || 1
-  const weights = paintMuscles(skin, muscles.map(([k, share]) => { const v = split[k] ? split[k] / top * share : 0; return v ? .8 * Math.min(1, .12 + .88 * v) : 0 }))
+  const weights = paintMuscles(skin, muscles.map(([k, share]) => { const v = k === '*' ? share : split[k] ? split[k] / top * share : 0; /* * is a stretch: as strong as the clip says */ return v ? .8 * Math.min(1, .12 + .88 * v) : 0 }))
   const paint = geo.getAttribute('paint') as THREE.BufferAttribute, colour = (w: Float32Array) => { skin.weld.forEach((v, i) => paint.setX(i, w[v])); paint.needsUpdate = true }; colour(weights)
 
   // The camera: the view that comes with the exercise, from behind when the back of the body does the work
   const f: Framing = h.camera, main = Object.keys(split).sort((a, b) => split[b] - split[a])[0], deg = 180 / Math.PI
   const target = new THREE.Vector3(...f.center), len = Math.hypot(...f.from), pit0 = Math.asin(f.from[1] / len) * deg
   let yaw0 = Math.atan2(f.from[0], f.from[2]) * deg
-  if (typeof turn === 'number') yaw0 = turn; else if (BEHIND.has(main) && Math.abs(yaw0) < 90) yaw0 = Math.sign(yaw0 || 1) * (180 - Math.abs(yaw0))
+  if (typeof turn === 'number') yaw0 = turn; else if (!(key in CLIPS2) && BEHIND.has(main) && Math.abs(yaw0) < 90) yaw0 = Math.sign(yaw0 || 1) * (180 - Math.abs(yaw0))
   let yaw = yaw0, pit = pit0, tall = f.height, wide = f.width, shift = .06
   let form: Weights = { good: 1 }, change: { from: Weights; to: string; t: number } | null = null, move: { from: View; to: View; t: number } | null = null
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
