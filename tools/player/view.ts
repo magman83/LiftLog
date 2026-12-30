@@ -1,15 +1,17 @@
 // The 3D view of an exercise. Built into anim3d.js with: sh tools/player/build.sh
 // asset.ts, skin.ts and paint.ts are unchanged from https://github.com/cihataykas/talktofit-3d-exercises (MIT, licenses/),
 // and equipment(), primitive(), stretch(), place(), floor() and the skin shader come from its player. The rest is Lift Log's own:
-// one exercise at a time, its own muscle percentages as colour, turning with a sideways drag so the page still scrolls.
+// one exercise at a time, its own muscle percentages as colour, turning in every direction, and the camera moves for the wrong forms.
 import * as THREE from 'three'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
-import { paintMuscles } from './paint'
-import { Skin } from './skin'
-import { CLIPS, TIPS } from './clips'
+import { paintMuscles, paintSpot } from './paint'
+import { Skin, type Weights } from './skin'
+import { CLIPS, MISTAKES, TIPS } from './clips'
 
 const FOV = 6, RED = 0xe22a16, STEEL = [0xd4dcde, 0xbac1c2]
 const BEHIND = new Set(['la', 'ub', 'rd', 'lb', 'ca'])
+interface View { at: THREE.Vector3; yaw: number; pit: number; tall: number; wide: number }
+const ease = (t: number) => t * t * (3 - 2 * t)
 const libs = new Map<string, Library>()
 const textures = new Map<string, Promise<ImageBitmap | HTMLImageElement>>()
 
@@ -53,7 +55,7 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
   // Colour: the hardest working muscle is full red, the others follow the percentages of the exercise
   const top = Math.max(...Object.values(split)) || 1
   const weights = paintMuscles(skin, muscles.map(([k, share]) => { const v = split[k] ? split[k] / top * share : 0; return v ? .8 * Math.min(1, .12 + .88 * v) : 0 }))
-  const paint = geo.getAttribute('paint') as THREE.BufferAttribute; skin.weld.forEach((v, i) => paint.setX(i, weights[v]))
+  const paint = geo.getAttribute('paint') as THREE.BufferAttribute, colour = (w: Float32Array) => { skin.weld.forEach((v, i) => paint.setX(i, w[v])); paint.needsUpdate = true }; colour(weights)
 
   // The camera: the view that comes with the exercise, from behind when the back of the body does the work
   const f: Framing = h.camera, main = Object.keys(split).sort((a, b) => split[b] - split[a])[0], deg = 180 / Math.PI
@@ -61,10 +63,13 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
   let yaw0 = Math.atan2(f.from[0], f.from[2]) * deg
   if (typeof turn === 'number') yaw0 = turn; else if (BEHIND.has(main) && Math.abs(yaw0) < 90) yaw0 = Math.sign(yaw0 || 1) * (180 - Math.abs(yaw0))
   let yaw = yaw0, pit = pit0, tall = f.height, wide = f.width, shift = .06
+  let form: Weights = { good: 1 }, change: { from: Weights; to: string; t: number } | null = null, move: { from: View; to: View; t: number } | null = null
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
   let play = true, slow = false, clock = 0, shown = -1, last = 0, raf = 0, dead = false, dirty = true, W = 0, H = 0
 
+  const look = (v: View) => { target.copy(v.at); yaw = v.yaw; pit = v.pit; tall = v.tall; wide = v.wide; dirty = true }
   const pose = (n: number) => {
-    skin.pose(n, { good: 1 }); shown = n; dirty = true
+    skin.pose(n, form); shown = n; dirty = true
     const p = geo.getAttribute('position').array as Float32Array, q = geo.getAttribute('normal').array as Float32Array
     for (let i = 0; i < count; i++) { const k = 3 * skin.weld[i]; for (let c = 0; c < 3; c++) { p[3 * i + c] = skin.points[k + c]; q[3 * i + c] = skin.normals[k + c] } }
     geo.getAttribute('position').needsUpdate = geo.getAttribute('normal').needsUpdate = true
@@ -83,32 +88,47 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
   const loop = (n: number) => {
     if (dead) return; if (!cv.isConnected) return api.dispose(); raf = requestAnimationFrame(loop)
     const dt = Math.min(1 / 12, (n - last) / 1000 || 0); last = n
-    if (play && !document.hidden) { clock = (clock + dt * h.fps * (slow ? .4 : 1)) % skin.frames; const k = Math.floor(clock); if (k !== shown) pose(k) }
+    let stale = false
+    if (change) { const c = change, k = ease(c.t = Math.min(1, c.t + dt / .5)); form = Object.fromEntries(Object.entries(c.from).map(([m, w]) => [m, w * (1 - k)])); form[c.to] = (form[c.to] ?? 0) + k; if (c.t === 1) { form = { [c.to]: 1 }; change = null } stale = true }
+    if (move) { const { from: a, to: b } = move, k = ease(move.t = Math.min(1, move.t + dt / .5)), mix = (p: number, q: number) => p + (q - p) * k; look({ at: a.at.clone().lerp(b.at, k), yaw: mix(a.yaw, b.yaw), pit: mix(a.pit, b.pit), tall: mix(a.tall, b.tall), wide: mix(a.wide, b.wide) }); if (move && move.t === 1) move = null }
+    if (play && !document.hidden) { clock = (clock + dt * h.fps * (slow ? .4 : 1) * (1 + (skin.rushes ? form.tempo ?? 0 : 0))) % skin.frames; stale ||= Math.floor(clock) !== shown }
+    if (stale) pose(Math.floor(clock))
     if (dirty) draw()
   }
-  let px = 0, py = 0, on: number | null = null; cv.style.touchAction = 'pan-y'; cv.style.cursor = 'grab'
-  cv.addEventListener('pointerdown', e => { on = e.pointerId; px = e.clientX; py = e.clientY; cv.setPointerCapture(on) })
-  cv.addEventListener('pointermove', e => { if (e.pointerId !== on) return; yaw -= (e.clientX - px) * .55; if (e.pointerType === 'mouse') pit = Math.max(-4, Math.min(70, pit + (e.clientY - py) * .3)); px = e.clientX; py = e.clientY; dirty = true })
-  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { on = null })
+  // One finger turns the body in every direction
+  let px = 0, py = 0, on: number | null = null; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'
+  cv.addEventListener('pointerdown', e => { if (on !== null) return; on = e.pointerId; px = e.clientX; py = e.clientY; cv.setPointerCapture(on) })
+  cv.addEventListener('pointermove', e => { if (e.pointerId !== on) return; yaw -= (e.clientX - px) * .55; pit = Math.max(-85, Math.min(85, pit + (e.clientY - py) * .45)); px = e.clientX; py = e.clientY; dirty = true; if (move) for (const m of [move.from, move.to]) { m.yaw = yaw; m.pit = pit } })
+  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if ((e as PointerEvent).pointerId === on) on = null })
   const ro = new ResizeObserver(() => { dirty = true }); ro.observe(box)
   const api = {
-    tip: TIPS[key] ?? '', skin, cam: () => [yaw, pit],
+    tip: TIPS[key] ?? '', mistakes: MISTAKES[id].map(m => m[2]), skin, cam: () => [yaw, pit],
     /** One picture: t from 0 to 1 through the movement, zoomed in on the body when size is given. */
     still(t: number, y = yaw0, zoom?: { at: [number, number, number]; size: number }) { play = false; yaw = y; if (zoom) { target.set(...zoom.at); tall = wide = zoom.size } pose(Math.min(skin.frames - 1, Math.round(t * skin.frames))); draw() },
-    view(y: number) { yaw = y; pit = Math.min(pit0, 14); dirty = true },
+    /** The wrong form with this number, or the correct one. A wrong form is seen from its best side, with its place marked; the correct form is then seen from there too. */
+    form(n: number | null) {
+      const m = n === null ? null : MISTAKES[id][n], to = m ? m[0] : 'good', g = m ? h.guides?.[m[0]] : null
+      if (calm) { form = { [to]: 1 }; change = null; pose(shown) } else change = { from: { ...form }, to, t: 0 }
+      colour((g?.radius && paintSpot(skin, m![1], g.radius)) || (m ? weights.map(() => 0) : weights)); dirty = true
+      const now = { at: target.clone(), yaw, pit, tall, wide }, next = { ...home, at: home.at.clone(), yaw, pit }
+      if (g) { const s = Math.hypot(...g.from), y = Math.atan2(g.from[0], g.from[2]) * deg; next.yaw = yaw + ((y - yaw) % 360 + 540) % 360 - 180; next.pit = Math.asin(g.from[1] / s) * deg; next.at.lerp(new THREE.Vector3(...g.center), .4); next.tall = Math.max(.85 * next.tall, 2 * Math.max(top3 - next.at.y, next.at.y - low3) + .12); next.wide *= .85 }
+      if (calm) { move = null; look(next) } else move = { from: now, to: next, t: 0 }
+    },
     toggle: () => play = !play, slow: () => slow = !slow,
     dispose() {
       if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); map.dispose()
       group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose() } } }); r.dispose(); r.forceContextLoss()
     },
   }
+  let low3 = 0, top3 = 0
   if (!still) { // Look mostly at the body: next to a tall machine it would be small
     const lo = [9, 9, 9], hi = [-9, -9, -9]
     for (let i = 0; i < 8; i++) { skin.pose(Math.floor(i * skin.frames / 8), { good: 1 }); for (let j = 0; j < skin.points.length; j++) { const v = skin.points[j], c = j % 3; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v } }
-    const mid = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), bh = hi[1] - lo[1] + .12, bw = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) + .1
+    low3 = lo[1]; top3 = hi[1]; const mid = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), bh = hi[1] - lo[1] + .12, bw = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) + .1
     target.lerp(mid, .6); tall = Math.min(tall, Math.max(.4 * tall + .6 * bh, bh + 2 * Math.abs(mid.y - target.y))); wide = Math.min(wide, Math.max(.4 * wide + .6 * bw, bw + 2 * Math.hypot(mid.x - target.x, mid.z - target.z)))
   }
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (calm) play = false
+  const home: View = { at: target.clone(), yaw, pit, tall, wide }
+  if (calm) play = false
   clock = calm ? Math.floor(skin.frames / 2) : 0; pose(clock); draw(); if (!still) raf = requestAnimationFrame(loop)
   return api
 }

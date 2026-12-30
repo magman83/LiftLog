@@ -10,7 +10,5 @@ A private workout tracker for two people. This repository holds the app only. Wo
 
 ## Credits
 
-- Body: MakeHuman base mesh and rig (CC0)
-- Muscle shapes: adapted from BodyParts3D, Copyright 2008 Life Science Integrated Database Center, licensed under CC BY-SA 2.1 Japan. The adapted files `map*.webp` are shared under the same license
 - three.js (MIT), supabase-js (MIT), Barlow typeface (SIL Open Font License), see `licenses/`
 - 3D exercises in `ex3d/`: [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises), MIT, Copyright (c) 2026 Mustafa Cihat Aykaş. Gym machines (`ex3d/equipment/gym-*`): [gym3d](https://github.com/devteamdrew/gym3d), MIT, Copyright (c) 2026 devteamdrew. Licence texts in `licenses/`.

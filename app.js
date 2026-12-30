@@ -202,7 +202,7 @@ function suggest(w) {
 }
 
 /* ---------- body map ----------
-   map.webp is the 3D body from the front and the back in grey; map-id.webp holds the muscle in red (number x 12), how strongly colour shows in green and clothes in blue. The -f files are the female body. */
+   map.webp is the 3D body from the front and the back in grey; map-id.webp holds the muscle in red (number x 12), how strongly colour shows in green. The -f files are the female body. Both are drawn by tools/map/make.py from the bodies of the 3D exercises. */
 const MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad'], MW = 1040, MH = 973, painted = new Map();
 const maps = {}, mapAsk = {};
 function loadMap(who) {
@@ -218,7 +218,7 @@ function drawFig(c) {
   let o = painted.get(key);
   if (!o) {
     const v = JSON.parse(c.dataset.v), { g, m } = bm[sc], w = MID.map(k => v[k] ? .16 + .84 * Math.min(1, v[k]) : 0); o = new ImageData(new Uint8ClampedArray(g.data), g.width, g.height); const d = o.data, q = m.data;
-    for (let i = 0; i < d.length; i += 4) { const a = w[Math.round(q[i] / 12)]; if (!a || !d[i + 3]) continue; const k = a * Math.min(1, q[i + 1] / 205), u = 1 + .75 * q[i + 2] / 255, l = d[i] * u, z = 1 + (u - 1) * Math.min(1, k * 4), h = (v, t) => v * z + (t - v * z) * k; /* clothes turn light where a muscle has colour */ d[i] = h(d[i], l * .98 + 14); d[i + 1] = h(d[i + 1], l * .15); d[i + 2] = h(d[i + 2], l * .19); }
+    for (let i = 0; i < d.length; i += 4) { const a = w[Math.round(q[i] / 12)]; if (!a || !d[i + 3]) continue; const k = a * Math.min(1, q[i + 1] / 205), l = d[i], h = (v, t) => v + (t - v) * k; d[i] = h(d[i], l * .98 + 14); d[i + 1] = h(d[i + 1], l * .15); d[i + 2] = h(d[i + 2], l * .19); }
     painted.set(key, o); if (painted.size > 60) painted.delete(painted.keys().next().value);
   }
   c.width = o.width; c.height = o.height; c.getContext('2d').putImageData(o, 0, 0);
@@ -478,10 +478,15 @@ async function show3() {
     const v = await m.mount(el, e + '|' + k, sp, { ...window.liftlog3d, body }); if (!v || !el.isConnected) return;
     view3 = v; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '3D animation of ' + x.n);
     el.querySelector('.ld').remove(); const paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    el.insertAdjacentHTML('beforeend', `<div class="v3b"><button data-a="v3play" aria-pressed="${paused}">${paused ? 'Play' : 'Pause'}</button><button data-a="v3slow" aria-pressed="false">Slow</button><button data-a="v3view" data-y="0">Front</button><button data-a="v3view" data-y="90">Side</button><button data-a="v3view" data-y="180">Back</button></div>`);
-    el.insertAdjacentHTML('afterend', `<div>${v.tip ? `<p><b>${esc(v.tip)}</b></p>` : ''}<p class="sm dim">${k !== q ? 'Shown with ' + low(k) + '. ' : ''}Drag to turn. The stronger the colour, the harder the muscle works.</p></div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="v3b"><button data-a="v3play" aria-pressed="${paused}">${paused ? 'Play' : 'Pause'}</button><button data-a="v3slow" aria-pressed="false">Slow</button></div>`);
+    v.note = k !== q ? 'Shown with ' + low(k) + '. ' : ''; el.insertAdjacentHTML('afterend', '<div class="stack v3f"></div>'); form3(null);
   } catch (err) { console.warn('3D view unavailable', err); el.remove(); }
-} let sheets = [];
+}
+// Under the animation: the correct form with its tip, or the common mistakes. n is the number of the mistake, null for the correct form.
+const form3 = n => {
+  const v = view3, el = dlg.querySelector('.v3f'); if (!v || !el) return; const bad = n !== null; if (bad || v.bad) v.form(n); v.bad = bad;
+  el.innerHTML = `<div class="seg"><button data-a="v3form" aria-pressed="${!bad}">Correct form</button><button data-a="v3form" data-n="0" class="no" aria-pressed="${bad}">Wrong form</button></div>${bad ? `<div class="wrap">${v.mistakes.map((m, i) => `<button class="chip no" data-a="v3form" data-n="${i}" aria-pressed="${i === n}">${esc(m)}</button>`).join('')}</div>` : v.tip ? `<p><b>${esc(v.tip)}</b></p>` : ''}<p class="sm dim">${v.note}${bad ? 'Red marks where to look.' : 'Drag to turn. The stronger the colour, the harder the muscle works.'}</p>`;
+}; let sheets = [];
 const paint = keep => { view3 = null; const y = dlg.scrollTop, s = sheets.at(-1); if (!s) { if (dlg.open) dlg.close(); dlg.innerHTML = ''; $('#main').inert = false; return; } const o = s(); dlg.innerHTML = `<div class="top"><button class="btn" data-a="close">${sheets.length > 1 ? 'Back' : 'Close'}</button><h2>${o.t}</h2>${o.r || ''}</div><div class="in stack">${o.b}</div>${o.f || ''}`; dlg.classList.toggle('ft', !!o.f); if (!dlg.open) { dlg.show(); dlg.focus({ preventScroll: true }); $('#main').inert = true; } /* not modal, so the tabs stay in use */ dlg.scrollTop = keep ? y : 0; charts(); photos(); show3(); };
 const open = f => { const o = sheets.at(-1); if (o) o.y = dlg.scrollTop; sheets.push(f); paint(); }, back = () => { sheets.pop(); paint(); const o = sheets.at(-1); if (o?.y) dlg.scrollTop = o.y; if (!sheets.length) render(); }, closeAll = () => { sheets = []; paint(); render(); };
 addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'msg' && !e.isComposing) return $('[data-a=send]').click(); if (e.key !== 'Escape') return; if (!menu.hidden) closeMenu(); else if (sheets.length) A.close(); });
@@ -827,7 +832,7 @@ const A = {
   delex: d => { delete S.p.custom[d.e]; touch('prefs'); closeAll(); }, impgo: doImport,
   unclip: d => { const id = X(d.e).clip; setEx(d.e, o => { delete o.clip; }); paint(1); assets?.delete(id).catch(() => {}); },
   backup: async () => { try { await ui.dl.save({ filename: 'lift-log-backup.json', data: new Blob([JSON.stringify({ app: 'liftlog', w: S.w, p: S.p })], { type: 'application/json' }) }); } catch { toast('The download did not finish'); } },
-  v3play: (d, el) => { if (!view3) return; const on = view3.toggle(); el.textContent = on ? 'Pause' : 'Play'; el.setAttribute('aria-pressed', !on); }, v3slow: (d, el) => { if (view3) el.setAttribute('aria-pressed', view3.slow()); }, v3view: d => view3?.view(+d.y),
+  v3play: (d, el) => { if (!view3) return; const on = view3.toggle(); el.textContent = on ? 'Pause' : 'Play'; el.setAttribute('aria-pressed', !on); }, v3slow: (d, el) => { if (view3) el.setAttribute('aria-pressed', view3.slow()); }, v3form: d => { const n = d.n === undefined ? null : +d.n; form3(n); dlg.querySelector(`.v3f [data-a=v3form][aria-pressed=true]`)?.focus({ preventScroll: true }); },
 };
 const back0 = back; A.close = A.back = () => { if (ui.edit && sheets.at(-1) === editSheet) leaveEdit(); back0(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]({ ...b.dataset }, b, e); });
