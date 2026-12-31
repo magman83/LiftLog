@@ -106,16 +106,20 @@ const ropeOrBar = w => { let n = 0; for (const x of w.x || []) if (x.e === 'seat
 const X = id => cached('x' + id, () => { const b = baseOf(id), o = S.p.ex?.[id] || {}, v = {}; for (const q of new Set([...Object.keys(b.v), ...Object.keys(o.v || {}).filter(q => id !== 'seatedrow' || !/^(ma|cb)$/.test(q))])) v[q] = { h: q === 'db' ? 2 : 1, ...b.v[q], ...o.v?.[q] }; return { ...b, v, u: o.u ?? b.u, note: o.note || '', clip: o.clip || '', gif: o.gif }; });
 const all = () => cached('all', () => [...LIB.map(e => e.id), ...Object.keys(S.p.custom || {})].map(X));
 const uni = (id, q) => X(id).v[q]?.u ?? X(id).u;
-const split = (id, q) => { const e = X(id); return e.v[q]?.m || e.m; };
+// How the work is shared between the muscles. Where the biceps is given without the brachialis, the brachialis gets its part of it.
+const braOf = (m, id, q) => { if (m.br === 0) { const { br, ...o } = m; return o; } const b = m.br != null ? 0 : Math.round((m.bi || 0) * (BRA[id + '|' + q] ?? BRA[id] ?? BRA['']) / 100); if (!b) return m; const o = {}; for (const k in m) { o[k] = m[k]; if (k === 'bi') { o.bi -= b; o.br = b; } } return o; };
+const split = (id, q) => cached('s' + id + '|' + q, () => { const e = X(id); return braOf(e.v[q]?.m || e.m, id, q); });
+// Hardest working muscle first. Biceps and brachialis bend the elbow together, so they are ranked together: a hammer curl is still an upper arm exercise.
+const ranked = sp => { const g = k => k === 'bi' || k === 'br' ? (sp.bi || 0) + (sp.br || 0) : sp[k]; return Object.entries(sp).sort((a, b) => g(b[0]) - g(a[0]) || b[1] - a[1]); };
 // The split with the parts of chest and biceps added, and sh for the three shoulder muscles together
 const NAME = { ...MUS, sh: 'Shoulders', ...Object.fromEntries(Object.entries(PART).map(([k, v]) => [k, v[1]])) }, DELT = ['fd', 'sd', 'rd'];
 const full = (id, q) => cached('f' + id + '|' + q, () => { const m = split(id, q), o = { ...m }; for (const g in HEADS) if (m[g]) { const h = HEADS[g][id + '|' + q] || HEADS[g][id] || HEADS[g]['']; Object.keys(PART).filter(k => PART[k][0] === g).forEach((k, i) => o[k] = m[g] * h[i] / 100); } const sh = sum(DELT.map(k => m[k] || 0)); if (sh) o.sh = sh; return o; });
 const fhit = ws => { const m = {}; for (const w of ws) for (const x of w.x) { if (isS(x.e)) continue; const n = work(x).length, sp = full(x.e, x.q); for (const k in sp) m[k] = (m[k] || 0) + n * sp[k] / 100; } return m; };
 // Whole percentages for the parts that add up to the whole of the group
 const partsOf = (id, q, g) => { const f = full(id, q), a = Object.keys(PART).filter(k => PART[k][0] === g).map(k => [k, Math.floor(f[k] || 0), (f[k] || 0) % 1]); let left = Math.round(split(id, q)[g]) - sum(a.map(x => x[1])); for (const x of [...a].sort((p, r) => r[2] - p[2])) if (left-- > 0) x[1]++; return a; };
-const mainOf = e => { if (e.s) return cap(listOf(e.mt.slice(0, 3)).toLowerCase()); const k = Object.keys(e.m)[0], h = HEADS[k]?.[e.id], i = h ? h.indexOf(Math.max(...h)) : -1; return h && h[i] >= 50 ? NAME[Object.keys(PART).filter(p => PART[p][0] === k)[i]] : MUS[k]; };
+const mainOf = e => { if (e.s) return cap(listOf(e.mt.slice(0, 3)).toLowerCase()); const k0 = Object.keys(e.m)[0], sp = braOf(e.m, e.id), k = k0 === 'bi' && sp.br > sp.bi ? 'br' : k0, h = HEADS[k]?.[e.id], i = h ? h.indexOf(Math.max(...h)) : -1; return h && h[i] >= (k === 'bi' ? 65 : 50) ? NAME[Object.keys(PART).filter(p => PART[p][0] === k)[i]] : MUS[k]; };
 const musOpts = sel => Object.entries(MUS).map(([k, n]) => [[k, n], ...Object.entries(PART).filter(([, v]) => v[0] === k).map(([p, v]) => [p, '– ' + v[1]])]).flat().map(([k, n]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${n}</option>`).join('');
-const top = (id, q) => Object.entries(split(id, q)).sort((a, b) => b[1] - a[1])[0][0];
+const top = (id, q) => ranked(split(id, q))[0][0];
 const setEx = (id, f) => { S.p.ex ??= {}; const o = S.p.ex[id] ??= {}; f(o); touch('prefs'); };
 const setV = (id, q, o) => setEx(id, x => { x.v ??= {}; x.v[q] = { ...x.v[q], ...o }; });
 const load = (q, k) => (k || 0) + (S.p.bars?.[q]?.on ? S.p.bars[q].kg || 0 : 0);
@@ -130,13 +134,15 @@ const ses = (id, q) => idx()[id + '|' + q] || [];
 const lastEx = () => cached('last', () => { const m = {}; for (const w of done()) for (const x of w.x) if (work(x).length) m[x.e] = { t: w.t, q: x.q }; return m; });
 const hit = (ws) => { const m = {}; for (const w of ws) for (const x of w.x) { if (isS(x.e)) continue; const n = work(x).length, sp = split(x.e, x.q); for (const k in sp) m[k] = (m[k] || 0) + n * sp[k] / 100; } return m; };
 // Total sets: every set counts 1 for the main muscle and 0.5 for each muscle that helps (at least 8% of the work).
-const setHit = ws => { const m = {}; for (const w of ws) for (const x of w.x) { if (isS(x.e)) continue; const n = work(x).length; Object.entries(split(x.e, x.q)).sort((a, b) => b[1] - a[1]).forEach(([k, p], i) => { if (!i || p >= 8) m[k] = (m[k] || 0) + (i ? n / 2 : n); }); } return m; };
+const setHit = ws => { const m = {}; for (const w of ws) for (const x of w.x) { if (isS(x.e)) continue; const n = work(x).length; ranked(split(x.e, x.q)).forEach(([k, p], i) => { if (!i || p >= 8) m[k] = (m[k] || 0) + (i ? n / 2 : n); }); } return m; };
 const wvol = w => sum(w.x.flatMap(x => x.s.filter(s => s.d).map(s => vol(x.e, x.q, s))));
 const wsets = w => sum(w.x.map(x => isS(x.e) ? 0 : work(x).length));
 const setTxt = (id, q, s) => { const e = X(id), r = s.rr != null ? `${s.r ?? 0}/${s.rr}` : s.r ?? 0; return e.t ? r + ' s' : s.k ? `${nf(s.k, 2)} kg × ${r}` : r + ' reps'; };
 const best = a => a.s.reduce((b, s) => (s.k || 0) > (b.k || 0) || ((s.k || 0) === (b.k || 0) && (s.r || 0) > (b.r || 0)) ? s : b);
 const dayName = m => { if (!m?.length) return 'Workout'; const left = new Set(m), out = []; for (const d of [...DAYS].sort((a, b) => b.m.length - a.m.length)) if (d.m.every(k => left.has(k))) { out.push(d.n); d.m.forEach(k => left.delete(k)); } return [...out, ...[...left].map(k => MUS[k])].join(', '); };
-const dayM = w => w.day?.length ? w.day : cached('dm' + w.id, () => { const h = hit([w]), mx = Math.max(...Object.values(h), 0); return Object.keys(h).filter(k => h[k] >= mx * .3); });
+// For the names of training days the brachialis goes with the biceps
+const hitD = ws => { const h = hit(ws); if (h.br) { h.bi = (h.bi || 0) + h.br; delete h.br; } return h; };
+const dayM = w => w.day?.length ? w.day : cached('dm' + w.id, () => { const h = hitD([w]), mx = Math.max(...Object.values(h), 0); return Object.keys(h).filter(k => h[k] >= mx * .3); });
 
 // Stretches are logged like exercises, but have no weight and are left out of everything that measures strength work.
 const isS = id => !!X(id).s, onlyS = w => w.x.length > 0 && w.x.every(x => isS(x.e)), nS = w => w.x.filter(x => isS(x.e) && work(x).length).length;
@@ -181,7 +187,7 @@ const card = w => {
 
 /* ---------- suggestions ---------- */
 function suggest(w) {
-  const now = Date.now(), today = w.day?.length ? w.day : dayM(w), tk = w.taken || [], here = w.x.map(x => x.e), last = here[here.length - 1];
+  const now = Date.now(), today = w.day?.length ? w.day : dayM(w), todayB = today.includes('bi') ? [...today, 'br'] : today /* days are named by the biceps, the brachialis comes along */, tk = w.taken || [], here = w.x.map(x => x.e), last = here[here.length - 1];
   const tr = {}, fr = {}; let tT = 0, fT = 0; const L = lastEx(), h14 = hit(done().filter(p => now - p.t < 14 * DAY)), h0 = {};
   for (const x of w.x) { const sp = full(x.e, x.q); for (const k in sp) h0[k] = (h0[k] || 0) + x.s.length * sp[k] / 100; }
   for (const p of done().slice(-250)) {
@@ -195,8 +201,8 @@ function suggest(w) {
     if (e.s || here.includes(e.id)) continue;
     const l = L[e.id], free = Object.keys(e.v).filter(q => !tk.includes(ONCB.test(q) ? 'cb' : q)); if (!free.length) continue;
     const used = free.filter(q => ses(e.id, q).length).sort((a, b) => ses(e.id, b).at(-1).t - ses(e.id, a).at(-1).t), q = l && free.includes(l.q) ? l.q : used[0] || free[0];
-    const sp = split(e.id, q), fit = today.length ? sum(today.map(k => sp[k] || 0)) / 100 : 1, f = (fr[e.id] || 0) / (fT + .3), t = (tr[e.id] || 0) / (tT + .3), main = top(e.id, q);
-    const fu = full(e.id, q), lw = lo.map(k => [k, (fu[k] || 0) * (PART[k] ? 1.5 : 1)]).sort((a, b) => b[1] - a[1])[0], low = (lw?.[1] || 0) / 100, mis = sum(today.filter(k => !h0[k]).map(k => sp[k] || 0)) / 100;
+    const sp = split(e.id, q), fit = today.length ? sum(todayB.map(k => sp[k] || 0)) / 100 : 1, f = (fr[e.id] || 0) / (fT + .3), t = (tr[e.id] || 0) / (tT + .3), main = top(e.id, q);
+    const fu = full(e.id, q), lw = lo.map(k => [k, (fu[k] || 0) * (PART[k] ? 1.5 : 1)]).sort((a, b) => b[1] - a[1])[0], low = (lw?.[1] || 0) / 100, mis = sum(todayB.filter(k => !h0[k]).map(k => sp[k] || 0)) / 100;
     c.push({ e, q, l, main, fit, f, t, mis, low, lw: lw?.[0], on: fit >= .5 || !today.length, s: 4 * t + 3 * f + 1.5 * fit + 1.2 * mis + 1.3 * low - .5 * sum(hi.map(k => fu[k] || 0)) / 100 + (l ? .6 * Math.exp(-(now - l.t) / DAY / 21) : 0) + (cold ? 1 : .25) * (1 - Math.min(e.rank, 70) / 70) });
   }
   const pool = c.filter(o => o.on || (o.f > .35)).sort((a, b) => b.s - a.s), pick = [], cut = {};
@@ -211,7 +217,7 @@ function suggest(w) {
 
 /* ---------- body map ----------
    map.webp is the 3D body from the front and the back in grey; map-id.webp holds the muscle in red (number x 12), how strongly colour shows in green. The -f files are the female body. Both are drawn by tools/map/make.py from the bodies of the 3D exercises. */
-const MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad'], MW = 1040, MH = 973, painted = new Map();
+const MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br'], MW = 1040, MH = 973, painted = new Map();
 const maps = {}, mapAsk = {};
 function loadMap(who) {
   if (mapAsk[who]) return; mapAsk[who] = 1; const sf = who === 'f' ? '-f' : '';
@@ -274,7 +280,7 @@ const COG = '<button class="cog" data-a="settings" aria-label="Settings"><svg wi
 $('#main').addEventListener('scroll', e => $('#cap').classList.toggle('on', e.target.scrollTop > 6), { passive: true });
 const START = ['Push', 'Pull', 'Legs']; // buttons on the start page, unless a person's preferences say hideDays; the other entries in DAYS still name workouts
 function start() {
-  const hs = cached('hs', () => done().slice(-120).reverse().map(w => ({ t: w.t, h: hit([w]) }))), last = d => hs.find(({ h }) => { const g = sum(d.m.map(k => h[k] || 0)); return d.m.length > 3 ? g / (sum(Object.values(h)) || 1) >= .55 : g >= 2; });
+  const hs = cached('hs', () => done().slice(-120).reverse().map(w => ({ t: w.t, h: hitD([w]) }))), last = d => hs.find(({ h }) => { const g = sum(d.m.map(k => h[k] || 0)); return d.m.length > 3 ? g / (sum(Object.values(h)) || 1) >= .55 : g >= 2; });
   const ps = plans(), pl_ = ps.find(p => p.id === ui.plan), lx = pl_?.x.filter(o => o.c.length), us = lx?.map(usual), col = {}; us?.forEach(o => Object.entries(split(o.e, o.q)).forEach(([k, v]) => col[k] = (col[k] || 0) + v));
   return `<div class="band onblue start"><div class="in stack"><div class="row hero"><h1>What are you training today?</h1><button id="explore" data-a="explore">Explore</button>${COG}</div><p id="sync" role="status"></p>${fig(pl_ ? rel(col) : Object.fromEntries(ui.sel.map(k => [k, 1])))}
   ${ps.length ? `<div class="plans"><div class="days two">${ps.map(p => { const l = planLast(p); return `<button class="chip" data-a="plan" data-p="${esc(p.id)}" aria-pressed="${p === pl_}">${esc(p.n)}<small>${l ? ago(l.t) : 'not yet'}</small></button>`; }).join('')}</div><button class="plus" data-a="pnew" aria-label="New workout">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${pl_ ? `<div class="row"><p class="sm grow">${lx.map(o => esc(namesOf(o).slice(0, o.both ? 2 : 1).join(' or '))).join(', ')}</p><button class="lnk" data-a="pedit" data-p="${esc(pl_.id)}">Edit</button></div>` : ''}` : ''}
@@ -373,7 +379,7 @@ const wcSheet = () => {
 };
 const wcPick = i => () => ({ t: i ? 'Second workout' : 'First workout', b: `<div>${woList(ui.wall, o => o ? `data-a="wcset" data-i="${i}" data-r="${esc(o.r)}"${o.r === ui.wc[1 - i] ? ' disabled' : ''}` : '')}</div>` });
 const find = (q, m) => { const t = norm(q || '').split(' ').filter(Boolean); const hitN = e => t.every(w => norm(e.n).includes(w)); // the name itself before other names for it
-  return all().filter(e => (e.s ? !m && t.length : !m || (full(e.id, Object.keys(e.v)[0])[m] || 0) >= (PART[m] ? 15 : 20)) && t.every(w => norm([e.n, ...e.al, ...(e.s ? [...e.mt, 'stretch stretching mobility'] : Object.keys(e.m).filter(k => e.m[k] >= 30).map(k => MUS[k])), ...Object.keys(PART).filter(k => full(e.id, Object.keys(e.v)[0])[k] >= 15).map(k => NAME[k])].join(' ')).includes(w))).sort((a, b) => (PART[m] ? full(b.id, Object.keys(b.v)[0])[m] - full(a.id, Object.keys(a.v)[0])[m] : 0) || !!a.s - !!b.s || (t.length ? hitN(b) - hitN(a) : 0) || a.n.localeCompare(b.n)); };
+  return all().filter(e => (e.s ? !m && t.length : !m || (full(e.id, Object.keys(e.v)[0])[m] || 0) >= (PART[m] || m === 'br' ? 15 : 20)) && t.every(w => norm([e.n, ...e.al, ...(e.s ? [...e.mt, 'stretch stretching mobility'] : Object.entries(split(e.id, Object.keys(e.v)[0])).filter(([k, p]) => p >= (k === 'br' || k === 'bi' ? 20 : 30)).map(([k]) => MUS[k])), ...Object.keys(PART).filter(k => full(e.id, Object.keys(e.v)[0])[k] >= 15).map(k => NAME[k])].join(' ')).includes(w))).sort((a, b) => (PART[m] ? full(b.id, Object.keys(b.v)[0])[m] - full(a.id, Object.keys(a.v)[0])[m] : 0) || !!a.s - !!b.s || (t.length ? hitN(b) - hitN(a) : 0) || a.n.localeCompare(b.n)); };
 // Without a search: what was trained last on top, newest workout first and in the order it was done, then every exercise.
 const recent = m => { const ok = m && new Set(find('', m).map(e => e.id)), seen = new Set(), l = []; for (const w of [...done()].reverse()) for (const x of w.x) { const k = x.e + '|' + x.q; if (seen.has(k) || !work(x).length || isS(x.e) || ok && !ok.has(x.e)) continue; seen.add(k); l.push({ e: X(x.e), q: x.q, t: w.t }); if (l.length === 15) return l; } return l; };
 const libRow = (e, q, t) => `<button class="pick flat od" data-a="ex" data-e="${esc(e.id)}" ${q ? `data-q="${q}"` : ''}>${pic(e.id, q)}<i><b>${q ? vname(e.id, q) : esc(e.n)}</b><span>${mainOf(e)}${t ? ', last ' + ago(t) : ''}</span></i>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`;
@@ -403,8 +409,8 @@ function hist() { const n = ui.hn || 12, d = [...done()].reverse(); let mo = '';
 /* ---------- coach ----------
    Aims for the same amount of work on the major muscle groups of push, pull and legs, measured against the person's own training: sets of the last 4 weeks, shared out by the muscle percentages, against the average of the groups that are followed. The small groups are left out unless they are turned on.
    Then the same inside three groups: front, side and rear delts, the parts of the chest, and the biceps heads. The delts are held to a tighter limit. */
-const AREAS = [['Push', ['ch', 'sh', 'tr']], ['Pull', ['la', 'ub', 'bi']], ['Legs', ['qu', 'ha', 'gl']], ['Other', ['ab', 'lb', 'fo', 'ca', 'ad']]];
-const INNER = [['sh', 'Shoulders', DELT, .2], ['ch', 'Chest', ['uc', 'mc', 'lc'], .3], ['bi', 'Biceps', ['bl', 'bs', 'br'], .3]], owner = k => INNER.find(g => g[2].includes(k))?.[0];
+const AREAS = [['Push', ['ch', 'sh', 'tr']], ['Pull', ['la', 'ub', 'bi']], ['Legs', ['qu', 'ha', 'gl']], ['Other', ['ab', 'lb', 'br', 'fo', 'ca', 'ad']]];
+const INNER = [['sh', 'Shoulders', DELT, .2], ['ch', 'Chest', ['uc', 'mc', 'lc'], .3], ['bi', 'Biceps', ['bl', 'bs'], .3]], owner = k => INNER.find(g => g[2].includes(k))?.[0];
 const follows = k => S.p.cof?.[k] ?? !AREAS[3][1].includes(k);
 const level = (m, th) => { const av = sum(m.map(x => x.v)) / m.length; for (const x of m) { x.r = av ? x.v / av : 1; x.av = av; x.is = x.r < 1 - th ? 'low' : x.r > 1 + th ? 'high' : 'ok'; } return av; };
 const coach = () => cached('coach', () => {
@@ -667,7 +673,7 @@ const setSheet = () => { const p = S.p; return { t: 'Settings', b: `<label class
 const flat = o => o && typeof o === 'object' ? Array.isArray(o) ? '[' + o.map(flat) + ']' : '{' + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => k + ':' + flat(o[k])) + '}' : JSON.stringify(o);
 const nn = x => typeof x === 'number' && isFinite(x) ? Math.max(0, x) : null, str = (x, n = 300) => typeof x === 'string' ? x.slice(0, n) : '';
 const cleanW = (id, w) => (ropeOrBar(w), { id, t: nn(w.t) || 0, end: nn(w.end) || nn(w.t) || 1, name: str(w.name, 80), o: str(w.o, 1000), ph: phOf(w), ...(hrOf(w) && { hr: { a: Math.min(250, hrOf(w).a), m: Math.min(250, hrOf(w).m), s: w.hr.s === 'd' ? 'd' : 'w' } }), day: (Array.isArray(w.day) ? w.day : []).filter(k => MUS[k]), x: w.x.filter(x => x && Array.isArray(x.s)).map(x => ({ e: str(x.e, 60), q: EQ[x.q] ? x.q : 'ma', o: str(x.o), s: x.s.filter(Boolean).map(z => ({ k: nn(z.k), r: nn(z.r), d: 1, ...(nn(z.rr) != null && { rr: nn(z.rr) }), ...(z.w && { w: 1 }) })) })) });
-const cleanM = m => Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => MUS[k] && nn(v)));
+const cleanM = m => Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => MUS[k] && (nn(v) || k === 'br' && v === 0)));
 const cleanV = v => Object.fromEntries(Object.entries(v || {}).filter(([q]) => EQ[q]).map(([q, o]) => { const m = cleanM(o?.m); return [q, { ...(nn(o?.h) && { h: nn(o.h) }), ...(o?.u != null && { u: !!o.u }), ...(Object.keys(m).length && { m }) }]; }));
 const cleanP = p => ({ ...((p?.body === 'f' || p?.body === 'm') && { body: p.body }), custom: Object.fromEntries(Object.entries(p?.custom || {}).map(([id, c]) => { const m = cleanM(c?.m), v = cleanV(c?.v); return [id, { n: str(c?.n, 80) || 'Exercise', m: Object.keys(m).length ? m : { ab: 100 }, v: Object.keys(v).length ? v : { ma: { h: 1 } }, u: !!c?.u, t: !!c?.t }]; })), ex: Object.fromEntries(Object.entries(p?.ex || {}).map(([id, o]) => [id, { v: cleanV(o?.v) }])) });
 const others = () => Object.keys(soc.members).filter(u => u !== soc.me).sort((a, b) => (soc.members[a].j || 0) - (soc.members[b].j || 0));
@@ -871,7 +877,7 @@ const A = {
   ex: d => open(exSheet(d.e, d.q)), exeq: d => { ui.ex.q = d.q; paint(1); }, extab: d => { ui.ex.t = d.k; paint(); $(`.xt [data-k=${d.k}]`).focus({ preventScroll: true }); }, exwho: d => { ui.ex.w = d.k; paint(1); }, exmet: d => { ui.ex.m = d.k; paint(1); }, exset: d => open(exSet(d.e)),
   exmore: (d, b) => { const q = ui.ex.q; openMenu(b, [['cmp', 'Compare', CMPI], ['split', 'Change muscle percentages', '<path d="M5 20V11M12 20V4M19 20v-6"/>'], ['exset', 'Settings', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>']].filter(x => !isS(d.e) || x[0] === 'exset').map(([a, t, p]) => `<button data-a="${a}" data-e="${esc(d.e)}" data-q="${q}">${svg(p)}${t}</button>`).join('')); }, close: () => back(), settings: () => open(setSheet),
   split: d => open(splitSheet(d.e, d.q)), splitreset: d => { setEx(d.e, o => { delete o.v[d.q].m; }); back(); },
-  splitsave: d => { const m = {}; document.querySelectorAll('.sp').forEach(i => { const v = num(i.value); if (v) m[i.dataset.m] = v; }); const t = sum(Object.values(m)); if (!t) return toast('Give at least one muscle a share'); const ks = Object.keys(m).sort((a, b) => m[b] - m[a]); for (const k of ks) m[k] = Math.round(100 * m[k] / t); m[ks[0]] += 100 - sum(Object.values(m)); for (const k of ks) if (!m[k]) delete m[k]; setV(d.e, d.q, { m }); back(); toast('Percentages saved'); },
+  splitsave: d => { const m = {}; document.querySelectorAll('.sp').forEach(i => { const v = num(i.value); if (v) m[i.dataset.m] = v; }); const t = sum(Object.values(m)); if (!t) return toast('Give at least one muscle a share'); const ks = Object.keys(m).sort((a, b) => m[b] - m[a]); for (const k of ks) m[k] = Math.round(100 * m[k] / t); m[ks[0]] += 100 - sum(Object.values(m)); for (const k of ks) if (!m[k]) delete m[k]; if (m.bi && !m.br) m.br = 0; /* chosen: nothing for the brachialis */ setV(d.e, d.q, { m }); back(); toast('Percentages saved'); },
   coach: () => open(coachSheet), cofol: d => { const on = follows(d.k); if (on && AREAS.flatMap(a => a[1]).filter(follows).length <= 4) return toast('Keep at least four muscle groups'); (S.p.cof ??= {})[d.k] = !on; delete S.p.coff; touch('prefs'); paint(1); },
   cmp: d => { ui.cmp = d.e ? [{ e: d.e, q: d.q }, null] : [null, null]; open(cmpSheet); if (d.e) { ui.cq = ''; open(cmpPick(1)); } },
   cmpick: d => { ui.cq = ''; open(cmpPick(+d.i)); }, cmset: d => { ui.cmp[+d.i] = { e: d.e, q: d.q }; back(); dlg.scrollTop = 0; }, cmpair: d => { ui.cmp = PAIRS[d.n].map(keyOf); paint(); },

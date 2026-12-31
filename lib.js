@@ -3,7 +3,7 @@
 // flags: u = one side at a time (also after * for one version), t = timed in seconds, o = only these versions. Order = how common it is, used until there is a history.
 // Splits are estimates in percent; each person can edit them on the exercise page.
 const MUS = {
-  ch: 'Chest', fd: 'Front delts', sd: 'Side delts', rd: 'Rear delts', bi: 'Biceps', tr: 'Triceps', fo: 'Forearms',
+  ch: 'Chest', fd: 'Front delts', sd: 'Side delts', rd: 'Rear delts', bi: 'Biceps', br: 'Brachialis', tr: 'Triceps', fo: 'Forearms',
   la: 'Lats', ub: 'Upper back', lb: 'Lower back', ab: 'Abs', gl: 'Glutes', qu: 'Quads', ha: 'Hamstrings', ca: 'Calves', ad: 'Adductors'
 };
 const EQ = {
@@ -17,14 +17,16 @@ const DAYS = [
 ].map(([n, m]) => ({ n, m: m.split(' ') }));
 
 // Parts of a muscle group: [group, name]. HEADS holds how an exercise shares its chest work between upper, mid and lower,
-// and its biceps work between long head, short head and brachialis, in percent. Estimates from bench angle, arm position and grip.
-const PART = { uc: ['ch', 'Upper chest'], mc: ['ch', 'Mid chest'], lc: ['ch', 'Lower chest'], bl: ['bi', 'Biceps long head'], bs: ['bi', 'Biceps short head'], br: ['bi', 'Brachialis'] };
+// and its biceps work between long head and short head, in percent. Estimates from bench angle, arm position and grip.
+// The third number under bi is the brachialis: a muscle of its own under the biceps. In the lines below, bi is the two together, and BRA is how much of that goes to the brachialis.
+const PART = { uc: ['ch', 'Upper chest'], mc: ['ch', 'Mid chest'], lc: ['ch', 'Lower chest'], bl: ['bi', 'Biceps long head'], bs: ['bi', 'Biceps short head'] };
 const HEADS = {
   ch: { '': '30 42 28', bench: '30 42 28', incline: '55 30 15', fly: '28 46 26', dip: '12 33 55', cgbench: '38 38 24', decline: '15 35 50', pushup: '27 43 30', frontraise: '90 10 0', pullover: '20 35 45' },
   bi: { '': '38 37 25', curl: '38 37 25', hammer: '28 17 55', behindcurl: '58 22 20', inclinecurl: '55 25 20', preacher: '22 48 30', preachham: '17 25 58', concurl: '25 45 30', revcurl: '18 12 70',
     chinup: '35 35 30', pullup: '28 27 45', pulldown: '28 27 45', seatedrow: '30 25 45', 'seatedrow|wb': '26 22 52', seatedma: '30 25 45', bentrow: '28 27 45', onerow: '30 25 45', csrow: '30 25 45', tbar: '30 25 45', facepull: '35 30 35', uprow: '30 20 50' }
 };
 for (const g in HEADS) for (const e in HEADS[g]) HEADS[g][e] = HEADS[g][e].split(' ').map(Number);
+const BRA = {}; for (const e in HEADS.bi) { const [l, s, b] = HEADS.bi[e]; BRA[e] = b; HEADS.bi[e] = [100 * l / (l + s), 100 * s / (l + s)]; }
 
 const LIB = `
 bench|Bench press|ch50 tr27 fd23|bb,db:ch55 tr20 fd25,sm:ch52 tr27 fd21,ma:ch57 tr23 fd20,cb:ch58 tr18 fd24||chest press;flat bench press;iso-lateral chest press|Lie with your eyes under the bar, feet flat and shoulder blades pulled back and down.;Lower under control to the middle or lower chest, forearms vertical.;Press up until your arms are straight, keeping your shoulder blades in place.

@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); sys.path.insert(0, sys.argv[1] + '/motions')
 from rig import Rig
 from areas import AREAS
-MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad']
+MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br']
 W, H, BIG = 520, 973, 2
 
 def body(sex):
@@ -21,11 +21,12 @@ def body(sex):
     return dict(sex=sex, pos=b(rest[r.weld], 'f4'), nor=b(vn[r.weld], 'f4'), uv=b(r.uv, 'f4'), idx=b(np.frombuffer(r.raw[o:o + size], np.uint16), 'u2'), h=float(rest[:, 1].max()), W=W * BIG, H=H * BIG)
 
 def muscles(side):
-    a = np.zeros((H, W, 17))
+    a = np.zeros((H, W, len(MID)))
     for k, shapes in side.items():
         m = Image.new('L', (W * 4, H * 4)); d = ImageDraw.Draw(m)
         for s in shapes: d.polygon([(x * 4, y * 4) for x, y in s], fill=255); d.polygon([((519 - x) * 4, y * 4) for x, y in s], fill=255)
         a[..., MID.index(k)] = np.array(m.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BOX)) / 255
+    a[..., :-1] *= 1 - a[..., -1:] # the brachialis lies in the gap between its neighbours
     best = a.argmax(-1); v = np.minimum(1, .35 * a.max(-1) + .65 * a.sum(-1)); return np.stack([np.where(v > .02, best * 12, 0), v * 225, v * 0], -1).round().astype(np.uint8)
 
 async def main():
