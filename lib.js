@@ -18,12 +18,15 @@ const DAYS = [
 
 // Parts of a muscle group: [group, name]. HEADS holds how an exercise shares its chest work between upper, mid and lower,
 // and its biceps work between long head and short head, in percent. Estimates from bench angle, arm position and grip.
+// tr is long, lateral and medial head. Only the long head crosses the shoulder: it does less in presses, where the arm moves forward or up, and all the
+// work where a straight arm is pulled down. In extensions it does about half: it is the largest head, and it grew the most both overhead and with the arms down (Maeo 2023).
 // The third number under bi is the brachialis: a muscle of its own under the biceps. In the lines below, bi is the two together, and BRA is how much of that goes to the brachialis.
-const PART = { uc: ['ch', 'Upper chest'], mc: ['ch', 'Mid chest'], lc: ['ch', 'Lower chest'], bl: ['bi', 'Biceps long head'], bs: ['bi', 'Biceps short head'] };
+const PART = { uc: ['ch', 'Upper chest'], mc: ['ch', 'Mid chest'], lc: ['ch', 'Lower chest'], bl: ['bi', 'Biceps long head'], bs: ['bi', 'Biceps short head'], tl: ['tr', 'Triceps long head'], tt: ['tr', 'Triceps lateral head'], tm: ['tr', 'Triceps medial head'] };
 const HEADS = {
   ch: { '': '30 42 28', bench: '30 42 28', incline: '55 30 15', fly: '28 46 26', dip: '12 33 55', cgbench: '38 38 24', decline: '15 35 50', pushup: '27 43 30', frontraise: '90 10 0', pullover: '20 35 45' },
   bi: { '': '38 37 25', curl: '38 37 25', hammer: '28 17 55', behindcurl: '58 22 20', inclinecurl: '55 25 20', preacher: '22 48 30', preachham: '17 25 58', concurl: '25 45 30', revcurl: '18 12 70',
-    chinup: '35 35 30', pullup: '28 27 45', pulldown: '28 27 45', seatedrow: '30 25 45', 'seatedrow|wb': '26 22 52', seatedma: '30 25 45', bentrow: '28 27 45', onerow: '30 25 45', csrow: '30 25 45', tbar: '30 25 45', facepull: '35 30 35', uprow: '30 20 50' }
+    chinup: '35 35 30', pullup: '28 27 45', pulldown: '28 27 45', seatedrow: '30 25 45', 'seatedrow|wb': '26 22 52', seatedma: '30 25 45', bentrow: '28 27 45', onerow: '30 25 45', csrow: '30 25 45', tbar: '30 25 45', facepull: '35 30 35', uprow: '30 20 50' },
+  tr: { '': '28 40 32', pushdown: '46 30 24', ohtri: '52 26 22', skull: '49 28 23', kickback: '44 31 25', bench: '24 42 34', incline: '22 43 35', decline: '26 41 33', pushup: '24 42 34', ohp: '26 41 33', arnold: '26 41 33', dip: '30 39 31', cgbench: '28 40 32', straightarm: '100 0 0', pullover: '100 0 0' }
 };
 for (const g in HEADS) for (const e in HEADS[g]) HEADS[g][e] = HEADS[g][e].split(' ').map(Number);
 const BRA = {}; for (const e in HEADS.bi) { const [l, s, b] = HEADS.bi[e]; BRA[e] = b; HEADS.bi[e] = [100 * l / (l + s), 100 * s / (l + s)]; }
