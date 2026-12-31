@@ -21,7 +21,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;width:100%}
 .btn{background:var(--soft);border-radius:10px;padding:8px 16px;font-weight:600}.go{background:var(--yel);color:#10142b;font-weight:700}.big{width:100%;min-height:54px;font-size:18px}.bad{color:var(--hit)}.good{color:var(--ok)}.o{white-space:pre-line;overflow-wrap:anywhere}.tap{cursor:pointer;touch-action:manipulation}.tap:active{opacity:.85}.hc{display:flex;align-items:center;gap:8px}.hc .cup{width:26px;height:26px}.lnk{color:var(--link);font-weight:600}
 .row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}.wrap{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);border-radius:22px;padding:4px 15px;font-weight:600}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip{border:1px solid var(--line);border-radius:22px;padding:4px 15px;font-weight:600}.chip.eq{position:relative;min-height:36px;padding:2px 12px;font-size:15px}.chip.eq::after{content:'';position:absolute;inset:-4px}.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .stack{display:grid;gap:14px}.in{max-width:760px;margin:auto;padding:20px 16px}.band{background:var(--deep);color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
