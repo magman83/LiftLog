@@ -474,11 +474,11 @@ function stats() {
 }
 // The numbers an exercise can show: name, what it reads from one set, unit
 const MET = {
-  kg: ['Heaviest weight', (e, q, s) => q === 'bd' ? 0 : s.k || 0, ' kg'], rm: ['One-rep max', e1, ' kg'], vol: ['Best set volume', vol, ' kg'],
+  kg: ['Heaviest weight', (e, q, s) => q === 'bd' ? 0 : s.k || 0, ' kg'], rm: ['One-rep max', e1, ' kg'], vol: ['Best set volume', vol, ' kg'], all: ['Session volume', vol, ' kg'],
   reps: ['Most reps', (e, q, s) => repsOf(s), ' reps'], t: ['Longest time', (e, q, s) => repsOf(s), ' s'] };
-const metOf = (e, q) => { const l = ses(e, q).flatMap(z => z.s); return (X(e).t ? ['t'] : [...(l.some(z => MET.kg[1](e, q, z)) ? ['kg'] : ['reps']), 'rm', 'vol']).filter(m => l.some(z => MET[m][1](e, q, z))); };
-// The best set of every session, oldest first
-const ptsOf = (e, q, m) => ses(e, q).map(z => { let v = 0, b = null; for (const y of z.s) { const n = MET[m][1](e, q, y); if (n > v) { v = n; b = y; } } return { t: z.t, v, s: b }; }).filter(p => p.v);
+const metOf = (e, q) => { const l = ses(e, q).flatMap(z => z.s); return (X(e).t ? ['t'] : [...(l.some(z => MET.kg[1](e, q, z)) ? ['kg'] : ['reps']), 'rm', 'vol', 'all']).filter(m => l.some(z => MET[m][1](e, q, z))); };
+// The best set of every session, or for session volume all its sets together, oldest first
+const ptsOf = (e, q, m) => ses(e, q).map(z => { let v = 0, b = null; for (const y of z.s) { const n = MET[m][1](e, q, y); if (m === 'all') v += n; else if (n > v) { v = n; b = y; } } return { t: z.t, v, s: b }; }).filter(p => p.v);
 const metV = (m, v) => nf(v, m === 'kg' ? 2 : 1) + MET[m][2], dy = t => dt(t, { day: 'numeric', month: 'short', ...(new Date(t).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 const gHead = (m, p) => `<b class="num">${metV(m, p.v)}</b><span>${dy(p.t)}</span>`;
 let chP = [];
@@ -561,8 +561,8 @@ const exOver = (id, q) => { const e = X(id), sp = Object.entries(split(id, q)).s
 const exNone = (id, q) => `<p class="dim">${isS(id) ? 'Not logged yet.' : 'No sets logged with ' + low(q) + ' yet.'}</p>`;
 const exNums = (id, q, st) => { const ms = metOf(id, q); if (!ms.length) return exNone(id, q); const m = ms.includes(st.m) ? st.m : ms[0], f = spanFrom(ui.xs || spanD('xs')), all = ptsOf(id, q, m), a = all.filter(p => p.t >= f), both = X(id).v[q].h > 1 ? (q === 'cb' ? ', both cables' : ', both ' + low(q) + 's') : uni(id, q) ? ', both sides' : '';
   return `<div class="gh"><div id="gv">${a.length ? gHead(m, a.at(-1)) : ''}</div>${spanBtn('xs')}</div>${a.length ? `<svg class="ch" data-p="${esc(st.w)}" data-e="${esc(id)}" data-q="${q}" data-m="${m}" data-f="${f}" role="img" aria-label="${MET[m][0]}, ${pl(a.length, 'session')}, from ${metV(m, a[0].v)} to ${metV(m, a.at(-1).v)}"></svg>` : `<p class="dim gn">Nothing logged in this period. Last time was ${dt(all.at(-1).t, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>`}
-  ${ms.length > 1 ? `<div class="seg g3">${ms.map(k => `<button data-a="exmet" data-k="${k}" aria-pressed="${k === m}">${MET[k][0]}</button>`).join('')}</div>` : ''}
-  <section class="sec"><h2 class="hc">${CUP}Personal records</h2><div>${ms.map(k => { const p = ptsOf(id, q, k).reduce((x, y) => y.v > x.v ? y : x); return `<div class="li"><span>${MET[k][0]}<br><span class="sm dim">${k === 'rm' ? 'Estimated from ' + setTxt(id, q, p.s) + ', ' : k === 'vol' ? setTxt(id, q, p.s) + both + ', ' : ''}${dy(p.t)}</span></span><b class="num">${metV(k, p.v)}</b></div>`; }).join('')}</div></section>`; };
+  ${ms.length > 1 ? `<div class="seg g3${ms.length > 3 ? ' g4' : ''}">${ms.map(k => `<button data-a="exmet" data-k="${k}" aria-pressed="${k === m}">${MET[k][0]}</button>`).join('')}</div>` : ''}
+  <section class="sec"><h2 class="hc">${CUP}Personal records</h2><div>${ms.map(k => { const p = ptsOf(id, q, k).reduce((x, y) => y.v > x.v ? y : x); return `<div class="li"><span>${k === 'all' ? 'Best session volume' : MET[k][0]}<br><span class="sm dim">${k === 'rm' ? 'Estimated from ' + setTxt(id, q, p.s) + ', ' : k === 'vol' ? setTxt(id, q, p.s) + both + ', ' : k === 'all' ? 'All sets together' + both + ', ' : ''}${dy(p.t)}</span></span><b class="num">${metV(k, p.v)}</b></div>`; }).join('')}</div></section>`; };
 // The sets of one exercise as a table. Warm-ups are marked W.
 const setTab = (e, q, l) => { let n = 0; return `<table><thead><tr><th scope="col">Set</th><th scope="col">${X(e).t ? 'Time' : isS(e) ? 'Reps' : 'Weight and reps'}</th></tr></thead><tbody class="num">${l.map(s => `<tr><td>${s.w ? '<span aria-label="Warm-up">W</span>' : ++n}</td><td>${setTxt(e, q, s)}</td></tr>`).join('')}</tbody></table>`; };
 const exHist = (id, q, p) => [...ses(id, q)].reverse().map(z => { const w = S.w[z.w], o = w.x.find(x => x.e === id && x.q === q)?.o; return `<section class="vx"><button class="hh1" data-a="view" data-w="${esc(z.w)}" ${p ? `data-p="${esc(p)}"` : ''}><span><b>${esc(wname(w))}</b><small>${dt(z.t, { day: 'numeric', month: 'short', year: 'numeric' })}, ${new Date(z.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>${o ? `<p class="sm o">${esc(o)}</p>` : ''}${recsOf(z.w).filter(r => r.e === id && r.q === q).map(r => `<p class="sm pr">${CUP}${kindTxt(r.kinds)}</p>`).join('')}${setTab(id, q, z.all)}</section>`; }).join('') || exNone(id, q);
