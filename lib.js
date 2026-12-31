@@ -181,6 +181,6 @@ wristext|Wrist stretch, palm down|fo100|tu|20|wrist extensor stretch|Hold one ar
 `/*END*/.trim().split('\n').reduce((o, l) => {
   if (l[0] === '#') { o.push({ n: l.slice(2), l: [] }); return o; }
   const [id, n, m, fl, d, al, how] = l.split('|'), a = m.split(' ').map(x => [x.slice(0, 2), +x.slice(2)]), sp = {}; for (const [k, p] of a) sp[SMAP[k] || k] = Math.max(sp[SMAP[k] || k] || 0, p);
-  const t = Object.values(sp).reduce((x, y) => x + y, 0), e = { id, n, m: Object.fromEntries(Object.entries(sp).map(([k, p]) => [k, 100 * p / t])), v: { bw: { h: 1 } }, u: fl.includes('u'), t: fl.includes('t'), o: true, s: true, d: +d, mt: a.map(([k]) => SMUS[k]), al: al.split(';'), how: how.split(';'), rank: 300 };
+  const t = Object.values(sp).reduce((x, y) => x + y, 0), e = { id, n, m: Object.fromEntries(Object.entries(sp).map(([k, p]) => [k, 100 * p / t])), v: { bw: { h: 1 } }, u: fl.includes('u'), t: fl.includes('t'), o: true, s: true, d: +d, mt: a.map(([k]) => SMUS[k]), mk: Object.fromEntries(a), al: al.split(';'), how: how.split(';'), rank: 300 };
   o.at(-1).l.push(e); LIB.push(e); return o;
 }, []);

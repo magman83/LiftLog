@@ -99,11 +99,23 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
     if (stale) pose(Math.floor(clock))
     if (dirty) draw()
   }
-  // One finger turns the body in every direction
-  let px = 0, py = 0, on: number | null = null; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'
-  cv.addEventListener('pointerdown', e => { if (on !== null) return; on = e.pointerId; px = e.clientX; py = e.clientY; cv.setPointerCapture(on) })
-  cv.addEventListener('pointermove', e => { if (e.pointerId !== on) return; yaw -= (e.clientX - px) * .55; pit = Math.max(-85, Math.min(85, pit + (e.clientY - py) * .45)); px = e.clientX; py = e.clientY; dirty = true; if (move) for (const m of [move.from, move.to]) { m.yaw = yaw; m.pit = pit } })
-  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if ((e as PointerEvent).pointerId === on) on = null })
+  // A swipe up or down scrolls the page. A drag that starts sideways turns the body, and from then on in every direction.
+  // Holding the finger still for a moment first gives every direction from the start. A mouse always turns.
+  let px = 0, py = 0, on: number | null = null, grip = false, held = 0
+  Object.assign(cv.style, { touchAction: 'pan-y', cursor: 'grab', userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none' })
+  const end = () => { on = null; grip = false; clearTimeout(held) }
+  cv.addEventListener('pointerdown', e => {
+    if (on !== null) return; on = e.pointerId; px = e.clientX; py = e.clientY; grip = e.pointerType !== 'touch'
+    if (grip) cv.setPointerCapture(on); else held = window.setTimeout(() => { grip = true }, 170)
+  })
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== on) return; const dx = e.clientX - px, dy = e.clientY - py
+    if (!grip) { if (Math.hypot(dx, dy) < 7) return; if (Math.abs(dx) < Math.abs(dy)) return end(); clearTimeout(held); grip = true }
+    yaw -= dx * .55; pit = Math.max(-85, Math.min(85, pit + dy * .45)); px = e.clientX; py = e.clientY; dirty = true; if (move) for (const m of [move.from, move.to]) { m.yaw = yaw; m.pit = pit }
+  })
+  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if ((e as PointerEvent).pointerId === on) end() })
+  cv.addEventListener('touchmove', e => { if (grip && e.cancelable) e.preventDefault() }, { passive: false })
+  cv.addEventListener('contextmenu', e => e.preventDefault())
   const ro = new ResizeObserver(() => { dirty = true }); ro.observe(box)
   const api = {
     tip: TIPS[key] ?? '', mistakes: MISTAKES[id].map(m => m[2]), skin, cam: () => [yaw, pit],
