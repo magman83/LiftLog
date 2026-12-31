@@ -66,7 +66,7 @@ export async function mount(box: HTMLElement, key: string, split: Record<string,
   const target = new THREE.Vector3(...f.center), len = Math.hypot(...f.from), pit0 = Math.asin(f.from[1] / len) * deg
   let yaw0 = Math.atan2(f.from[0], f.from[2]) * deg
   if (typeof turn === 'number') yaw0 = turn; else if (!(key in CLIPS2) && BEHIND.has(main) && Math.abs(yaw0) < 90) yaw0 = Math.sign(yaw0 || 1) * (180 - Math.abs(yaw0))
-  let yaw = yaw0, pit = pit0, tall = f.height, wide = f.width, shift = .06
+  let yaw = yaw0, pit = pit0, tall = f.height, wide = f.width, shift = .01
   let form: Weights = { good: 1 }, change: { from: Weights; to: string; t: number } | null = null, move: { from: View; to: View; t: number } | null = null
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
   let play = true, slow = false, clock = 0, shown = -1, last = 0, raf = 0, dead = false, dirty = true, W = 0, H = 0
