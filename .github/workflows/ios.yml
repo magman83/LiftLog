@@ -1,0 +1,13 @@
+name: iphone check
+on: { push: { branches: [ios-check] } }
+permissions: { contents: read }
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash simtest.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out, path: out, retention-days: 1 }
