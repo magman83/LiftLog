@@ -10,8 +10,8 @@ function glassBar(glass, { tabs, icons, pick }) {
   const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 R,C,H;uniform vec4 G,F;uniform float L,K;
 float cap(vec2 p,vec2 c,vec2 h){float r=min(h.x,h.y);vec2 q=abs(p-c)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 vec4 tx(sampler2D t,vec2 p){return texture2D(t,clamp(p/R,0.,1.));}
-// What lies under the lens: the chosen look of the icons, and the edge of the bar with the darker page outside it
-vec4 under(vec2 p){float b=cap(p,G.xy,G.zw);float o=smoothstep(-.6,.6,b);vec4 c=vec4(0.,0.,0.,mix(.10,.42,K)*o*L);c+=vec4(1.)*(1.-o)*mix(.16,.05,K)*L*(1.-c.a);float e=exp(-b*b*1.4)*L*mix(.5,.55,K);c=c*(1.-e)+vec4(e);vec4 t=tx(B,p);t.rgb=mix(t.rgb,vec3(t.a),.55*L*K);return t+c*(1.-t.a);}
+// What lies under the lens: the chosen look of the icons (a little lighter on dark, except the red hearts), and the edge of the bar with the darker page outside it
+vec4 under(vec2 p){float b=cap(p,G.xy,G.zw);float o=smoothstep(-.6,.6,b);vec4 c=vec4(0.,0.,0.,mix(.10,.42,K)*o*L);c+=vec4(1.)*(1.-o)*mix(.16,.05,K)*L*(1.-c.a);float e=exp(-b*b*1.4)*L*mix(.5,.55,K);c=c*(1.-e)+vec4(e);vec4 t=tx(B,p);t.rgb=mix(t.rgb,vec3(t.a),.55*L*K*(1.-step(t.b+.02,t.r*.7)));return t+c*(1.-t.a);}
 void main(){vec4 o=tx(A,v);float d=cap(v,C,H);
 if(d>1.){float sh=L*mix(.10,.30,K)*exp(-d/5.)*smoothstep(0.,4.,v.y)*smoothstep(0.,4.,R.y-v.y);gl_FragColor=o+vec4(0.,0.,0.,sh)*(1.-o.a);return;}
 vec2 n=normalize(vec2(cap(v+vec2(.5,0.),C,H)-cap(v-vec2(.5,0.),C,H),cap(v+vec2(0.,.5),C,H)-cap(v-vec2(0.,.5),C,H))+1e-5);
@@ -43,7 +43,7 @@ gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
     [...row.children].forEach((b, i) => {
       const sv = b.querySelector('svg'), r = sv.getBoundingClientRect(), col = on ? lensInk : plain, old = sv.innerHTML; if (on) sv.innerHTML = icons[tabs[i]][1]; else sv.innerHTML = icons[tabs[i]][0];
       x.save(); x.translate(r.left - box.left + PAD, r.top - box.top + PAD); x.scale(r.width / 24, r.height / 24);
-      for (const e of sv.children) { const p = e.tagName === 'circle' ? new Path2D() : new Path2D(e.getAttribute('d')), a = n => e.getAttribute(n); if (e.tagName === 'circle') p.arc(a('cx'), a('cy'), a('r'), 0, 7); x.fillStyle = x.strokeStyle = col; x.lineWidth = +(a('stroke-width') || 2); if (a('fill') === 'currentColor') x.fill(p, a('fill-rule') || 'nonzero'); if (a('stroke') !== 'none') x.stroke(p); }
+      for (const e of sv.children) { const p = e.tagName === 'circle' ? new Path2D() : new Path2D(e.getAttribute('d')), a = n => e.getAttribute(n); if (e.tagName === 'circle') p.arc(a('cx'), a('cy'), a('r'), 0, 7); x.fillStyle = x.strokeStyle = e.style.color ? getComputedStyle(e).color : col; x.lineWidth = +(a('stroke-width') || 2); if (a('fill') === 'currentColor') x.fill(p, a('fill-rule') || 'nonzero'); if (a('stroke') !== 'none') x.stroke(p); }
       x.restore(); sv.innerHTML = old;
       const tn = [...b.childNodes].findLast(n => n.nodeType === 3), g = document.createRange(); g.selectNodeContents(tn); const q = g.getBoundingClientRect(), st = getComputedStyle(b); x.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; x.fillStyle = col; x.textBaseline = 'alphabetic'; const m = x.measureText(tn.data);
       x.fillText(tn.data, q.left - box.left + PAD, q.top - box.top + PAD + (q.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent);

@@ -1,12 +1,12 @@
 -- Storage and access rules for Lift Log, as applied to the database.
 -- In short: a logged-in person who joined with an invite code can read and change their own documents,
--- and read the documents the other person shares (member, feed, talk). Private logs (log) are only for their owner.
+-- and read what their gymbros share (member, feed, talk). Private logs (log) are only for their owner.
 -- Everyone else, logged in or not, gets nothing.
 
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
--- The two people who may use Lift Log. Only an invite code can add someone (see functions/join).
+-- The people who may use Lift Log. Only an invite code can add someone (see functions/join).
 create table public.people (
   id uuid primary key references auth.users (id) on delete cascade,
   role text not null check (role in ('owner', 'partner')),
@@ -24,7 +24,7 @@ create table private.invites (
   used_by uuid references auth.users (id) on delete set null
 );
 
--- kind log: private. kind member, feed, talk: shared with the other person.
+-- kind log: private. kind member, feed, talk: shared with gymbros, see the end of this file.
 create table public.docs (
   owner uuid not null references auth.users (id) on delete cascade,
   kind text not null check (kind in ('log', 'member', 'feed', 'talk')),
@@ -126,7 +126,7 @@ $$ delete from private.garmin where uid = who $$;
 revoke all on function public.garmin_set(uuid, text), public.garmin_added(uuid), public.garmin_key(uuid), public.garmin_off(uuid) from public, anon, authenticated;
 grant execute on function public.garmin_set(uuid, text), public.garmin_added(uuid), public.garmin_key(uuid), public.garmin_off(uuid) to service_role;
 
--- Photos: a private bucket, each photo at person/workout/photo.jpg. The other person can open the photos of a workout
+-- Photos: a private bucket, each photo at person/workout/photo.jpg. A gymbro can open the photos of a workout
 -- only while that workout is shared (it has a feed document).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 3000000, array['image/jpeg']) on conflict (id) do nothing;
@@ -138,3 +138,84 @@ create policy "add own photos" on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (select private.is_person()) and (storage.foldername(name))[1] = (select auth.uid())::text and array_length(storage.foldername(name), 1) = 2);
 create policy "delete own photos" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (select private.is_person()) and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Gymbros: who has added whom. One row per pair, always with the smaller id first. Only the functions below change it.
+create table private.bros (
+  a uuid not null references public.people (id) on delete cascade,
+  b uuid not null references public.people (id) on delete cascade,
+  since timestamptz not null default now(),
+  primary key (a, b), check (a < b)
+);
+create index bros_b on private.bros (b);
+alter table private.bros enable row level security;
+revoke all on private.bros from public, anon, authenticated;
+
+create function private.my_bros() returns setof uuid language sql stable security definer set search_path = '' as $$
+  select case when a = (select auth.uid()) then b else a end from private.bros where (select auth.uid()) in (a, b) $$;
+revoke all on function private.my_bros() from public, anon;
+grant execute on function private.my_bros() to authenticated;
+
+-- A person sees themselves and their gymbros, and what those share. A like or comment also needs the workout to be from someone they know.
+drop policy "people see each other" on public.people;
+create policy "see yourself and your gymbros" on public.people for select to authenticated
+  using (id = (select auth.uid()) or id in (select private.my_bros()));
+drop policy "read own log and shared documents" on public.docs;
+create policy "read own log and what gymbros share" on public.docs for select to authenticated
+  using ((select private.is_person()) and (owner = (select auth.uid()) or (
+    kind in ('member', 'feed', 'talk') and owner in (select private.my_bros())
+    and (kind <> 'talk' or split_part(id, '~', 1) = (select auth.uid())::text or split_part(id, '~', 1) in (select m::text from private.my_bros() m)))));
+
+-- A code is made by a person. Someone who already has an account becomes their gymbro with it. A new account can only be made
+-- with a code from the owner. Without a maker it is an invitation made by hand, which belongs to the owner.
+alter table private.invites add column maker uuid references public.people (id) on delete cascade;
+create index invites_maker on private.invites (maker);
+
+create function private.pair(x uuid, y uuid) returns void language sql security definer set search_path = '' as
+$$ insert into private.bros (a, b) values (least(x, y), greatest(x, y)) on conflict do nothing $$;
+revoke all on function private.pair(uuid, uuid) from public, anon, authenticated;
+
+create function public.gymbro_code() returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); raw bytea; c text := ''; abc constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+begin
+  if not private.is_person() then raise exception 'no access' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtext('gymbro ' || me));
+  delete from private.invites where maker = me and used_at is null and code_hash not in
+    (select code_hash from private.invites where maker = me and used_at is null and expires > now() order by expires desc limit 9);
+  raw := sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
+  for i in 0..15 loop c := c || substr(abc, (get_byte(raw, i) & 31) + 1, 1); end loop;
+  insert into private.invites (code_hash, role, setup, maker) values (encode(sha256(convert_to(c, 'UTF8')), 'hex'), 'partner', '{"body":"m"}', me);
+  return c;
+end $$;
+
+create function public.gymbro_add(code text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); m uuid;
+begin
+  if not private.is_person() then raise exception 'no access' using errcode = '42501'; end if;
+  update private.invites set used_at = now(), used_by = me
+    where code_hash = encode(sha256(convert_to(regexp_replace(upper(left(code, 60)), '[^A-Z0-9]', '', 'g'), 'UTF8')), 'hex')
+      and used_at is null and expires > now() and maker is not null and maker <> me returning maker into m;
+  if m is not null then perform private.pair(me, m); end if;
+  return m; -- nothing when the code is wrong, used, too old or your own
+end $$;
+
+create function public.gymbro_remove(who uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_person() then raise exception 'no access' using errcode = '42501'; end if;
+  delete from private.bros where a = least(who, auth.uid()) and b = greatest(who, auth.uid());
+end $$;
+revoke all on function public.gymbro_code(), public.gymbro_add(text), public.gymbro_remove(uuid) from public, anon;
+grant execute on function public.gymbro_code(), public.gymbro_add(text), public.gymbro_remove(uuid) to authenticated;
+
+create or replace function public.invite_take(h text) returns boolean language sql security definer set search_path = '' as $$
+  with t as (update private.invites i set used_at = now() where code_hash = h and used_at is null and expires > now()
+    and (maker is null or exists (select 1 from public.people p where p.id = i.maker and p.role = 'owner')) returning 1) select exists (select 1 from t) $$;
+create or replace function public.invite_finish(h text, uid uuid, who text) returns void language plpgsql security definer set search_path = '' as $$
+declare i private.invites; o uuid;
+begin
+  update private.invites set used_by = uid where code_hash = h and used_at is not null and used_by is null returning * into i;
+  if not found then raise exception 'invite not taken'; end if;
+  insert into public.people (id, role, name) values (uid, i.role, left(coalesce(who, ''), 40));
+  insert into public.docs (owner, kind, id, data) values (uid, 'log', 'prefs', i.setup || jsonb_build_object('moved', 1, 'u', 1));
+  o := coalesce(i.maker, (select p.id from public.people p where p.role = 'owner'));
+  if o is not null and o <> uid then perform private.pair(uid, o); end if;
+end $$;

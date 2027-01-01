@@ -84,6 +84,16 @@
     async del(p) { await ready; const { error } = await box().remove([p]); if (error) throw error; }
   };
 
+  // Gymbros: the database decides who sees whom, see the end of supabase/schema.sql.
+  const rpc = async (f, a) => { const r = await sb.rpc(f, a); if (r.error) throw r.error; return r.data; };
+  window.liftlogBros = {
+    list: () => people.filter(p => p.id !== me).map(p => ({ id: p.id, name: p.name })), look: async () => { await whoIs(); await pull(); },
+    code: () => rpc('gymbro_code'), add: async code => { const id = await rpc('gymbro_add', { code }); if (id) { await whoIs().catch(() => {}); pull(); } return id; },
+    remove: async id => { await rpc('gymbro_remove', { who: id }); people = people.filter(p => p.id !== id); store.set('liftlog-people', people); pull(); }
+  };
+  // A link with a code: #gymbro=CODE. It opens the page for new accounts, or the gymbro page for someone who is logged in.
+  const linked = /^#gymbro=([A-Z0-9-]{16,24})$/i.exec(location.hash)?.[1]; if (linked) { history.replaceState(null, '', location.pathname + location.search); window.liftlogCode = linked.toUpperCase(); }
+
   /* ---------- what the app asks for ---------- */
   const save = async ({ filename, data }) => { const b = data instanceof Blob ? data : new Blob([data], { type: 'application/json' }), f = new File([b], filename, { type: b.type }); if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (e) { if (e?.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   window.claude = { use: async n => { if (n === 'downloads') return { save }; await ready; return n === 'db' ? { doc, collection } : n === 'user' ? { id: async () => me, isOwner: async () => people.find(p => p.id === me)?.role === 'owner', profiles: async ids => { if (ids.some(i => !people.some(p => p.id === i))) await whoIs().catch(() => {}); return Object.fromEntries(ids.map(i => [i, { id: i, name: people.find(p => p.id === i)?.name || '', avatarUrl: '' }])); } } : null; } };
@@ -111,10 +121,11 @@
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw { say: error.status === 400 ? 'Wrong email or password.' : error.status === 429 ? 'Too many tries. Wait a few minutes.' : null };
         if (!(await whoIs()).some(p => p.id === data.user.id)) { await sb.auth.signOut(); throw { say: 'This account has no access to Lift Log.' }; }
-        mode(''); enter(data.user.id);
+        if (join) window.liftlogCode = ''; mode(''); enter(data.user.id);
       } catch (x) { err(x?.say || 'No connection. Try again when you have signal.'); }
       b.disabled = false; if (b.textContent === 'One moment…') b.textContent = was;
     };
+    if (window.liftlogCode && !store.get('liftlog-me')) { mode('join'); $id('lcode').value = window.liftlogCode; }
     start();
   });
 
