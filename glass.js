@@ -3,9 +3,8 @@
 // A browser on iPhone can't bend the page behind the bar, so that part is only blurred and tinted (CSS on #glass::before).
 'use strict';
 function glassBar(glass, { tabs, icons, pick }) {
-  const PAD = 14, lens = glass.querySelector('#lens'), row = glass.querySelector('#tabs'), cv = glass.appendChild(document.createElement('canvas')), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  cv.id = 'optics'; cv.setAttribute('aria-hidden', 'true');
-  let gl, U, texA, texB, key = '', at = -1, grip = null, raf = 0, last = 0, hold = 0, picked = 0, W = 0, cell = 0, lensInk, plain, dead = false;
+  const PAD = 14, lens = glass.querySelector('#lens'), row = glass.querySelector('#tabs'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let cv, gl, U, texA, texB, key = '', at = -1, grip = null, raf = 0, last = 0, hold = 0, picked = 0, W = 0, cell = 0, lensInk, plain, dead = false;
   const s = { x: 0, v: 0, l: 0, lv: 0, tx: 0, tl: 0 };
   const VS = 'attribute vec2 a;varying vec2 v;uniform vec2 R;void main(){v=(a*.5+.5)*R;v.y=R.y-v.y;gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 R,C,H;uniform vec4 G,F;uniform float L,K;
@@ -29,13 +28,14 @@ float w=band*(.08+.42*top+.45*low)*L;c=c*(1.-w)+vec4(w);
 float line=smoothstep(-1.3,-.5,d)*mix(.20,.62,K)*L;c=vec4(c.rgb*(1.-line),c.a+line*(1.-c.a));
 gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
   function start() {
-    gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return false;
+    cv?.remove(); cv = glass.appendChild(document.createElement('canvas')); cv.id = 'optics'; cv.setAttribute('aria-hidden', 'true'); const mine = cv;
+    cv.addEventListener('webglcontextlost', () => { if (cv !== mine) return; gl = null; if (raf) stop(); });
+    gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true }); if (!gl) return false;
     const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); }
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('glass', gl.getProgramInfoLog(p)); gl = null; return false; }
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     U = {}; for (const k of 'A B R C H G F L K'.split(' ')) U[k] = gl.getUniformLocation(p, k); gl.uniform1i(U.A, 0); gl.uniform1i(U.B, 1); texA = gl.createTexture(); texB = gl.createTexture(); key = ''; return true;
   }
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; stop(); });
   const rgb = c => { const m = c.match(/[\d.]+/g) || [0, 0, 0]; return [m[0] / (/^color/.test(c) ? 1 : 255), m[1] / (/^color/.test(c) ? 1 : 255), m[2] / (/^color/.test(c) ? 1 : 255), m[3] == null ? 1 : +m[3]]; };
   // The icons and names as a picture: as they are, or all of them in the chosen look
   function picture(on, k, box) {
@@ -52,7 +52,7 @@ gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
     return c;
   }
   function dress() {
-    if (!gl && (dead || !start())) { dead = true; return false; }
+    if (gl?.isContextLost()) gl = null; if (!gl && (dead || !start())) { dead = true; return false; }
     const box = glass.getBoundingClientRect(), k = Math.min(3, devicePixelRatio || 1); W = box.width; cell = (W - 8) / tabs.length;
     lensInk = getComputedStyle(lens).color; plain = getComputedStyle(glass).color;
     const now = [W, box.height, k, plain, lensInk, !!row.querySelector('.dot'), document.fonts?.status].join(); if (now === key) return true;
@@ -67,19 +67,22 @@ gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
     Object.assign(lens.style, { left: x - w + 'px', width: 2 * w + 'px', top: 32 - h + 'px', height: 2 * h + 'px' });
   }
   function frame(now) {
-    const dt = Math.max(.002, Math.min(.034, (now - last) / 1000)); last = now; // the first frame can be stamped before the touch s.tl = grip || Math.abs(s.tx - s.x) > 5 || now < hold ? 1 : 0;
+    const dt = Math.max(.002, Math.min(.034, (now - last) / 1000)); last = now; // (the first frame can be stamped before the touch)
+    s.tl = grip || Math.abs(s.tx - s.x) > 5 || now < hold ? 1 : 0;
     for (let n = Math.ceil(dt * 300), h = dt / n; n > 0; n--) { const k = grip?.on ? 1500 : 330, c = grip?.on ? 62 : 27; s.v += (k * (s.tx - s.x) - c * s.v) * h; s.x += s.v * h; s.lv += ((s.tl ? 420 : 300) * (s.tl - s.l) - (s.tl ? 25 : 26) * s.lv) * h; s.l += s.lv * h; }
-    draw(); if (!s.tl && Math.abs(s.tx - s.x) < .25 && Math.abs(s.v) < 4 && Math.abs(s.l) < .006 && Math.abs(s.lv) < .1) return stop(); raf = requestAnimationFrame(frame);
+    draw(); if (!grip && !s.tl && Math.abs(s.tx - s.x) < .25 && Math.abs(s.v) < 4 && Math.abs(s.l) < .006 && Math.abs(s.lv) < .1) return stop(); raf = requestAnimationFrame(frame);
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; glass.classList.remove('live'); lens.removeAttribute('style'); glass.style.setProperty('--i', Math.max(0, at)); Object.assign(s, { v: 0, l: 0, lv: 0 }); }
   function go() { if (raf) return true; if (calm.matches || !dress()) return false; s.x = mid(Math.max(0, at)); last = performance.now(); draw(); glass.classList.add('live'); raf = requestAnimationFrame(frame); return true; }
   const near = e => { const r = row.getBoundingClientRect(); return Math.min(tabs.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * tabs.length))); }, follow = e => { const r = glass.getBoundingClientRect(); return Math.min(mid(tabs.length - 1) + 6, Math.max(mid(0) - 6, e.clientX - r.left)); };
   glass.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; grip = { id: e.pointerId, x: e.clientX, on: false }; try { glass.setPointerCapture(e.pointerId); } catch {} if (go()) { hold = performance.now() + 260; s.tx = mid(near(e)); } });
-  glass.addEventListener('pointermove', e => { if (e.pointerId !== grip?.id) return; if (!grip.on && Math.abs(e.clientX - grip.x) < 7) return; grip.on = true; if (raf) s.tx = follow(e); });
+  glass.addEventListener('pointermove', e => { if (e.pointerId !== grip?.id) return; if (!grip.on && Math.abs(e.clientX - grip.x) < 7) return; grip.on = true; if (go()) s.tx = follow(e); });
   const end = e => { if (e.pointerId !== grip?.id) return; const was = grip, i = e.type === 'pointerup' ? near(e) : at, same = i === at; grip = null; if (raf) s.tx = mid(i); else glass.style.setProperty('--i', i); if (e.type !== 'pointerup') return; picked = performance.now(); at = i; if (!same || !was.on) pick(tabs[i], same); };
   glass.addEventListener('pointerup', end); glass.addEventListener('pointercancel', end);
   // The tap that follows was already handled when the finger left the glass. Keyboard and VoiceOver taps come without it.
   glass.addEventListener('click', e => { if (performance.now() - picked < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('resize', () => { if (raf) stop(); });
-  return { set(i) { if (i < 0 || grip) return; const was = at; at = i; if (was < 0 || was === i && !raf) { glass.style.setProperty('--i', i); return; } if (was !== i && !raf) { at = was; const ok = go(); at = i; if (!ok) { glass.style.setProperty('--i', i); return; } hold = performance.now() + 260; } s.tx = mid(i); } };
+  let warm = 0; const ready = () => { clearTimeout(warm); warm = setTimeout(() => { if (!raf && !grip && !calm.matches && glass.offsetWidth && document.visibilityState === 'visible') dress(); }, 400); };
+  document.addEventListener('visibilitychange', ready); document.fonts?.ready.then(ready);
+  return { set(i) { ready(); if (i < 0 || grip) return; const was = at; at = i; if (was < 0 || was === i && !raf) { glass.style.setProperty('--i', i); return; } if (was !== i && !raf) { at = was; const ok = go(); at = i; if (!ok) { glass.style.setProperty('--i', i); return; } hold = performance.now() + 260; } s.tx = mid(i); } };
 }
