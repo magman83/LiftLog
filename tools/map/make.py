@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); sys.path.insert(0, sys.argv[1] + '/motions')
 from rig import Rig
 from areas import AREAS
-MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br']
+MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br', 'tp']
 W, H, BIG = 520, 973, 2
 
 def body(sex):
@@ -26,7 +26,7 @@ def muscles(side):
         m = Image.new('L', (W * 4, H * 4)); d = ImageDraw.Draw(m)
         for s in shapes: d.polygon([(x * 4, y * 4) for x, y in s], fill=255); d.polygon([((519 - x) * 4, y * 4) for x, y in s], fill=255)
         a[..., MID.index(k)] = np.array(m.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BOX)) / 255
-    a[..., :-1] *= 1 - a[..., -1:] # the brachialis lies in the gap between its neighbours
+    br = a[..., [MID.index('br')]].copy(); a *= 1 - br; a[..., [MID.index('br')]] = br # the brachialis lies in the gap between its neighbours
     best = a.argmax(-1); v = np.minimum(1, .35 * a.max(-1) + .65 * a.sum(-1)); return np.stack([np.where(v > .02, best * 12, 0), v * 225, v * 0], -1).round().astype(np.uint8)
 
 async def main():

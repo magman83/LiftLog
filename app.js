@@ -142,7 +142,7 @@ const setTxt = (id, q, s) => { const e = X(id), r = s.rr != null ? `${s.r ?? 0}/
 const best = a => a.s.reduce((b, s) => (s.k || 0) > (b.k || 0) || ((s.k || 0) === (b.k || 0) && (s.r || 0) > (b.r || 0)) ? s : b);
 const dayName = m => { if (!m?.length) return 'Workout'; const left = new Set(m), out = []; for (const d of [...DAYS].sort((a, b) => b.m.length - a.m.length)) if (d.m.every(k => left.has(k))) { out.push(d.n); d.m.forEach(k => left.delete(k)); } return [...out, ...[...left].map(k => MUS[k])].join(', '); };
 // For the names of training days the brachialis goes with the biceps
-const hitD = ws => { const h = hit(ws); if (h.br) { h.bi = (h.bi || 0) + h.br; delete h.br; } return h; };
+const hitD = ws => { const h = hit(ws); for (const [a, b] of [['br', 'bi'], ['tp', 'ub']]) if (h[a]) { h[b] = (h[b] || 0) + h[a]; delete h[a]; } return h; }; // days are named by the biceps and the upper back
 const dayM = w => w.day?.length ? w.day : cached('dm' + w.id, () => { const h = hitD([w]), mx = Math.max(...Object.values(h), 0); return Object.keys(h).filter(k => h[k] >= mx * .3); });
 
 // Stretches are logged like exercises, but have no weight and are left out of everything that measures strength work.
@@ -188,7 +188,7 @@ const card = w => {
 
 /* ---------- suggestions ---------- */
 function suggest(w) {
-  const now = Date.now(), today = w.day?.length ? w.day : dayM(w), todayB = today.includes('bi') ? [...today, 'br'] : today /* days are named by the biceps, the brachialis comes along */, tk = w.taken || [], here = w.x.map(x => x.e), last = here[here.length - 1];
+  const now = Date.now(), today = w.day?.length ? w.day : dayM(w), todayB = [...today, ...(today.includes('bi') ? ['br'] : []), ...(today.includes('ub') ? ['tp'] : [])] /* they come along, see hitD */, tk = w.taken || [], here = w.x.map(x => x.e), last = here[here.length - 1];
   const tr = {}, fr = {}; let tT = 0, fT = 0; const L = lastEx(), h14 = hit(done().filter(p => now - p.t < 14 * DAY)), h0 = {};
   for (const x of w.x) { const sp = full(x.e, x.q); for (const k in sp) h0[k] = (h0[k] || 0) + x.s.length * sp[k] / 100; }
   for (const p of done().slice(-250)) {
@@ -218,7 +218,7 @@ function suggest(w) {
 
 /* ---------- body map ----------
    map.webp is the 3D body from the front and the back in grey; map-id.webp holds the muscle in red (number x 12), how strongly colour shows in green. The -f files are the female body. Both are drawn by tools/map/make.py from the bodies of the 3D exercises. */
-const MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br'], MW = 1040, MH = 973, painted = new Map();
+const MID = ['-', 'ch', 'fd', 'sd', 'rd', 'bi', 'tr', 'fo', 'la', 'ub', 'lb', 'ab', 'gl', 'qu', 'ha', 'ca', 'ad', 'br', 'tp'], MW = 1040, MH = 973, painted = new Map();
 const maps = {}, mapAsk = {};
 function loadMap(who) {
   if (mapAsk[who]) return; mapAsk[who] = 1; const sf = who === 'f' ? '-f' : '';
@@ -422,7 +422,7 @@ function hist() { const n = ui.hn || 12, d = [...done()].reverse(); let mo = '';
 /* ---------- coach ----------
    Aims for the same amount of work on the major muscle groups of push, pull and legs, measured against the person's own training: sets of the last 4 weeks, shared out by the muscle percentages, against the average of the groups that are followed. The small groups are left out unless they are turned on.
    Then the same inside three groups: front, side and rear delts, the parts of the chest, and the biceps heads. The delts are held to a tighter limit. */
-const AREAS = [['Push', ['ch', 'sh', 'tr']], ['Pull', ['la', 'ub', 'bi']], ['Legs', ['qu', 'ha', 'gl']], ['Other', ['ab', 'lb', 'br', 'fo', 'ca', 'ad']]];
+const AREAS = [['Push', ['ch', 'sh', 'tr']], ['Pull', ['la', 'ub', 'bi']], ['Legs', ['qu', 'ha', 'gl']], ['Other', ['ab', 'lb', 'tp', 'br', 'fo', 'ca', 'ad']]];
 const INNER = [['sh', 'Shoulders', DELT, .2], ['ch', 'Chest', ['uc', 'mc', 'lc'], .3], ['bi', 'Biceps', ['bl', 'bs'], .3]], owner = k => INNER.find(g => g[2].includes(k))?.[0];
 const follows = k => S.p.cof?.[k] ?? !AREAS[3][1].includes(k);
 const level = (m, th) => { const av = sum(m.map(x => x.v)) / m.length; for (const x of m) { x.r = av ? x.v / av : 1; x.av = av; x.is = x.r < 1 - th ? 'low' : x.r > 1 + th ? 'high' : 'ok'; } return av; };
@@ -512,6 +512,7 @@ function drawCh(s, _, __, at) {
   $('#gv').innerHTML = gHead(m, c);
 }
 function charts() {
+  avDraw();
   document.querySelectorAll('canvas.fig').forEach(drawFig);
   document.querySelectorAll('svg.ch').forEach(drawCh);
 }
@@ -681,7 +682,7 @@ const gmSheet = () => { const on = S.p.gm && S.gm?.err !== 'expired', n = done()
   : `<ol class="steps"><li>Open Garmin Connect and log in. It is easiest on a computer.</li><li>Tap <b>Create Key</b>, accept the terms and choose <b>one year</b>.</li><li>Copy the key. Garmin shows it only once.</li><li>Paste it here.</li></ol><a class="btn big" href="${GMURL}" target="_blank" rel="noopener noreferrer">Open Garmin Connect</a><form id="gmf" class="stack"><label class="f">Garmin key<input id="gmk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><p id="gme" role="alert"></p><button class="btn go big">Connect</button></form><p class="dim">The key can only read your Garmin data. It is stored encrypted online, not on this phone. ${hrSay()}</p>` }; };
 const setSheet = () => { const p = S.p; return { t: 'Settings', b: `<label class="f">Body weight, kg<small>Used for progress on pull-ups, dips and other bodyweight exercises</small><input id="bw" data-i="bw" inputmode="decimal" value="${p.bw ?? ''}" autocomplete="off"></label><label class="chk"><input type="checkbox" id="bwvol" data-i="bwvol" ${p.bwvol ? 'checked' : ''}>Count body weight in weight lifted</label>
   <fieldset class="seg2"><legend>Body shown in Lift Log</legend>${[['f', 'Female'], ['m', 'Male']].map(([k, n]) => `<label class="chk"><input type="radio" name="body" id="body-${k}" data-i="body" value="${k}" ${bodyOf() === k ? 'checked' : ''}>${n}</label>`).join('')}</fieldset>
-  ${soc.me ? `<section class="sec"><h2>Social</h2><label class="chk"><input type="checkbox" id="shr" data-i="shr" ${p.share === false ? '' : 'checked'}>Share my workouts</label><p class="dim">The other person sees your finished workouts with notes, your records and your progress. Your body weight and any workout you have hidden are never shown.</p><label class="chk"><input type="checkbox" id="hrs" data-i="hrs" ${p.hrs === false ? '' : 'checked'}>Show my heart rate</label><label class="f">Name shown to others<small>Leave empty to use the name you joined with</small><input id="nick" data-i="nick" value="${esc(p.nick || '')}" maxlength="30" autocomplete="off"></label></section>` : ''}
+  ${soc.me ? `<section class="sec"><h2>Social</h2><div class="row">${face(soc.me, 1)}${avPick()}</div><label class="chk"><input type="checkbox" id="shr" data-i="shr" ${p.share === false ? '' : 'checked'}>Share my workouts</label><p class="dim">The other person sees your finished workouts with notes, your records and your progress. Your body weight and any workout you have hidden are never shown.</p><label class="chk"><input type="checkbox" id="hrs" data-i="hrs" ${p.hrs === false ? '' : 'checked'}>Show my heart rate</label><label class="f">Name shown to others<small>Leave empty to use the name you joined with</small><input id="nick" data-i="nick" value="${esc(p.nick || '')}" maxlength="30" autocomplete="off"></label></section>` : ''}
   ${soc.me ? `<section class="sec"><h2>Garmin</h2><p class="dim">${p.gm ? S.gm?.err === 'expired' ? '<b class="bad">Your Garmin key has expired. Make a new one to get heart rate again.</b>' : 'Connected. Average and max heart rate come in by themselves after a workout, when your watch has synced.' : 'Get average and max heart rate on each workout.'}</p><div><button class="btn" data-a="gmopen">${p.gm ? 'Garmin settings' : 'Connect Garmin'}</button></div></section>` : ''}
   <section class="sec"><h2>Bar weight</h2><p class="dim">Switch on for a bar if you log only the plates. The app then adds the bar to weight lifted and progress.</p>${[['bb', 20], ['sm', 15], ['ez', 10]].map(([q, d]) => `<div class="row"><label class="chk grow"><input type="checkbox" id="bo-${q}" data-i="baron" data-q="${q}" ${p.bars?.[q]?.on ? 'checked' : ''}>${EQ[q]}, plates only</label><input style="width:92px;text-align:center" id="bk-${q}" data-i="barkg" data-q="${q}" inputmode="decimal" aria-label="${EQ[q]} weight in kg" value="${p.bars?.[q]?.kg ?? d}" autocomplete="off"><span>kg</span></div>`).join('')}<p class="sm dim">The Smith bar is a guess, as it varies between gyms.</p></section>
   <section class="sec"><h2>Import</h2><p class="dim">Choose the CSV file from Hevy, or a backup from this app. You can check everything before it is added.</p><input type="file" id="imp" data-i="imp" accept=".csv,.json,text/csv,application/json" aria-label="File to import" style="padding:8px"></section>
@@ -689,7 +690,7 @@ const setSheet = () => { const p = S.p; return { t: 'Settings', b: `<label class
 
 /* ---------- social ----------
    Your full log is private: data/users/<you>. Others only get copies of finished workouts you share.
-   members/<person>      = {j:joined,share,nick,p:{custom exercises, muscle splits, body}}
+   members/<person>      = {j:joined,share,nick,av:picture,p:{custom exercises, muscle splits, body}}
    feed/<person>/w/<id>  = shared copy of a workout
    talk/<person>/r/<owner>~<workout> = that person's like and comments on it */
 const flat = o => o && typeof o === 'object' ? Array.isArray(o) ? '[' + o.map(flat) + ']' : '{' + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => k + ':' + flat(o[k])) + '}' : JSON.stringify(o);
@@ -700,7 +701,21 @@ const cleanV = v => Object.fromEntries(Object.entries(v || {}).filter(([q]) => E
 const cleanP = p => ({ ...((p?.body === 'f' || p?.body === 'm') && { body: p.body }), custom: Object.fromEntries(Object.entries(p?.custom || {}).map(([id, c]) => { const m = cleanM(c?.m), v = cleanV(c?.v); return [id, { n: str(c?.n, 80) || 'Exercise', m: Object.keys(m).length ? m : { ab: 100 }, v: Object.keys(v).length ? v : { ma: { h: 1 } }, u: !!c?.u, t: !!c?.t }]; })), ex: Object.fromEntries(Object.entries(p?.ex || {}).map(([id, o]) => [id, { v: cleanV(o?.v) }])) });
 const others = () => Object.keys(soc.members).filter(u => u !== soc.me).sort((a, b) => (soc.members[a].j || 0) - (soc.members[b].j || 0));
 const who = u => u === soc.me ? 'You' : str(soc.members[u]?.nick, 30) || (soc.prof[u]?.name || '').split(' ')[0] || 'Training partner';
-const face = (u, big) => `<span class="face${big ? ' lg' : ''}">${soc.prof[u]?.avatarUrl ? `<img src="${esc(soc.prof[u].avatarUrl)}" alt="">` : esc((soc.prof[u]?.name || who(u))[0])}</span>`;
+// Profile picture: a small square JPEG kept as text in the settings (S.p.av) and in the member document, so it also shows without signal.
+const avOk = v => typeof v === 'string' && v.length < 90000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v) ? v : '';
+const avOf = u => avOk(u === soc.me && !Object.values(soc.people).some(o => o.S === S) ? S.p.av : soc.members[u]?.av);
+const face = (u, big) => { const a = avOf(u); return `<span class="face${big ? ' lg' : ''}">${a ? `<img src="${a}" alt="">` : esc((soc.prof[u]?.name || who(u))[0])}</span>`; };
+const avPick = () => `<div class="wrap"><label class="btn">${S.p.av ? 'Change picture' : 'Add profile picture'}<input class="sr" type="file" accept="image/*" data-i="avpick"></label>${S.p.av ? '<button class="btn" data-a="avx">Remove</button>' : ''}</div>`;
+// Move and zoom the photo inside the circle before it is saved. x and y are the middle of the circle in the photo, z is the zoom.
+const avBox = o => { const s = Math.min(o.w, o.h) / o.z; o.x = Math.min(o.w - s / 2, Math.max(s / 2, o.x)); o.y = Math.min(o.h - s / 2, Math.max(s / 2, o.y)); return s; };
+const avPaint = (c, n) => { const o = ui.av, s = avBox(o), x = c.getContext('2d'); c.width = c.height = n; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.imageSmoothingQuality = 'high'; x.drawImage(o.m, o.x - s / 2, o.y - s / 2, s, s, 0, 0, n, n); return c; };
+const avDraw = () => { const c = $('#avc'); if (c && ui.av) avPaint(c, 560); };
+const avSheet = () => ({ t: 'Profile picture', r: '<button class="btn go" data-a="avsave">Save</button>', b: `<canvas id="avc" role="img" aria-label="Your picture in a circle"></canvas><label class="f">Zoom<input type="range" id="avz" data-i="avz" min="1" max="5" step="0.01" value="${ui.av.z}"></label><p class="dim">Drag the picture to move it.</p>` });
+{ const on = new Map(), at = e => [e.clientX, e.clientY], gap = () => { const [a, b] = [...on.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  const end = e => on.delete(e.pointerId);
+  dlg.addEventListener('pointerdown', e => { if (e.target.id !== 'avc') return; if (on.size > 1) on.clear(); on.set(e.pointerId, at(e)); try { e.target.setPointerCapture(e.pointerId); } catch {} });
+  dlg.addEventListener('pointermove', e => { const p = on.get(e.pointerId), o = ui.av, c = $('#avc'); if (!p || !o || !c) return; const was = on.size > 1 ? gap() : 0, k = avBox(o) / c.clientWidth / on.size; o.x -= (e.clientX - p[0]) * k; o.y -= (e.clientY - p[1]) * k; on.set(e.pointerId, at(e)); if (was) { o.z = Math.min(5, Math.max(1, o.z * gap() / was)); $('#avz').value = o.z; } avDraw(); });
+  dlg.addEventListener('pointerup', end); dlg.addEventListener('pointercancel', end); }
 const shared = u => u === soc.me ? S.p.share === false ? [] : done().filter(w => !w.hide) : as(u, done);
 const talkOf = (u, id) => { const key = u + '~' + id, like = [], c = [], cl = {}; for (const by in soc.talk) { const o = soc.talk[by][key]; if (!o) continue; if (o.like) like.push(by); for (const k in o.cl || {}) if (o.cl[k]) (cl[k] ??= []).push(by); for (const m of Array.isArray(o.c) ? o.c : []) c.push({ by, id: str(m?.id, 40), t: nn(m?.t) || 0, x: str(m?.x), r: str(m?.r, 40) }); } c.sort((a, b) => a.t - b.t); for (const m of c) m.like = cl[m.id] || []; return { like, c }; };
 const news = () => others().some(u => as(u, done).some(w => w.end > soc.seen) || Object.values(soc.talk[u] || {}).some(o => (nn(o.like) || 0) > soc.seen || (Array.isArray(o.c) ? o.c : []).some(m => (nn(m?.t) || 0) > soc.seen)));
@@ -726,7 +741,7 @@ function social(db, user, me, owner) {
 async function shareOut() {
   if (!soc.feed || !soc.known || soc.out || soc.why) return; soc.out = 1; const { db, me } = soc;
   try {
-    const on = S.p.share !== false, ex = Object.fromEntries(Object.entries(S.p.ex || {}).filter(([, o]) => o.v).map(([id, o]) => [id, { v: o.v }])), m = JSON.parse(JSON.stringify({ j: soc.members[me]?.j || Date.now(), share: on, nick: S.p.nick || '', p: { custom: S.p.custom || {}, ex, body: bodyOf() } }));
+    const on = S.p.share !== false, ex = Object.fromEntries(Object.entries(S.p.ex || {}).filter(([, o]) => o.v).map(([id, o]) => [id, { v: o.v }])), m = JSON.parse(JSON.stringify({ j: soc.members[me]?.j || Date.now(), share: on, nick: S.p.nick || '', ...(avOk(S.p.av) && { av: S.p.av }), p: { custom: S.p.custom || {}, ex, body: bodyOf() } }));
     if (flat(m) !== flat(soc.members[me])) { await db.doc('members/' + me).set(m); soc.members[me] = m; }
     for (const w of done()) if (on && !w.hide && soc.feed[w.id] !== markOf(w)) { const c = JSON.parse(JSON.stringify({ t: w.t, end: w.end, name: w.name || '', o: w.o || '', ph: phOf(w), day: w.day || [], u: w.u || 1, ...(hrOut(w) && { hr: hrOut(w) }), x: w.x.map(({ e, q, o, s, ss }) => ({ e, q, o: o || '', ...(ss && { ss }), s: s.filter(z => z.d) })) })); await db.doc(`feed/${me}/w/${w.id}`).set(c); soc.feed[w.id] = mark(c); }
     for (const id of Object.keys(soc.feed)) { const w = S.w[id]; if (!w?.end || w.hide || !on) { await db.doc(`feed/${me}/w/${id}`).delete(); delete soc.feed[id]; } }
@@ -774,7 +789,7 @@ function socialTab() {
 }
 const profSheet = u => live(() => as(u, () => {
   const all_ = shared(u), h = hit(all_.filter(w => w.t >= Date.now() - 28 * DAY)), mx = Math.max(...Object.values(h), 0) || 1, r = Object.entries(h).sort((a, b) => b[1] - a[1]).slice(0, 8), tot = sum(Object.values(h)) || 1, ts = trends(0).sort((a, b) => b.pct - a.pct), rc = records().slice(0, 6), P = `data-p="${esc(u)}"`;
-  return { t: u === soc.me ? 'Your profile' : esc(who(u)), b: `<div class="row">${face(u, 1)}<div><h1>${u === soc.me ? 'You' : esc(soc.prof[u]?.name || who(u))}</h1><p class="dim">${pl(all_.length, 'workout')}${all_.length ? ', last ' + ago(all_.at(-1).t) : ''}</p></div></div>
+  return { t: u === soc.me ? 'Your profile' : esc(who(u)), b: `<div class="row">${face(u, 1)}<div><h1>${u === soc.me ? 'You' : esc(soc.prof[u]?.name || who(u))}</h1><p class="dim">${pl(all_.length, 'workout')}${all_.length ? ', last ' + ago(all_.at(-1).t) : ''}</p></div></div>${u === soc.me ? avPick() : ''}
   ${all_.length ? `<h2>Last 4 weeks</h2>${fig(rel(h))}<div>${r.map(([k, v]) => `<div class="bar"><span>${MUS[k]}</span><i style="width:${100 * v / mx}%"></i><b class="num">${nf(100 * v / tot)}%</b></div>`).join('')}</div>
   <section class="sec"><h2>Progress</h2>${ts.length ? `<div>${ts.slice(0, 12).map(t => `<button class="li" style="width:100%;text-align:left" data-a="pex" ${P} data-e="${esc(t.id)}" data-q="${t.q}">${pic(t.id, t.q)}<span>${vname(t.id, t.q)}</span>${chg(t.pct)}</button>`).join('')}</div><p class="sm dim">Estimated one-rep max, first workouts compared with the latest ones.</p>` : '<p>Shows up after an exercise has been done three times over two weeks.</p>'}</section>
   ${rc.length ? `<section class="sec"><h2 class="hc">${CUP}Latest records</h2><div>${rc.map(x => `<button class="li" style="width:100%;text-align:left" data-a="pex" ${P} data-e="${esc(x.id)}" data-q="${x.q}">${pic(x.id, x.q)}<span>${vname(x.id, x.q)}<br><span class="sm dim">${dt(x.t)}, ${kindTxt(x.kinds)}</span></span><b class="num">${setTxt(x.id, x.q, x.s)}</b></button>`).join('')}</div></section>` : ''}
@@ -782,7 +797,7 @@ const profSheet = u => live(() => as(u, () => {
 }));
 /* ---------- import from Hevy ---------- */
 const norm = s => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map(w => w.length > 3 && !/ss$/.test(w) ? w.replace(/s$/, '') : w).join(' ');
-const guess = n => { n = n.toLowerCase(); for (const [r, k] of [[/tricep/, 'tr'], [/wrist|forearm|grip/, 'fo'], [/leg curl|hamstring|nordic/, 'ha'], [/calf|calves/, 'ca'], [/curl|bicep/, 'bi'], [/rear delt/, 'rd'], [/lateral|side raise/, 'sd'], [/shoulder|overhead|military/, 'fd'], [/chest|bench|fly|push.?up/, 'ch'], [/pull.?down|pull.?up|lat /, 'la'], [/row|shrug|trap/, 'ub'], [/glute|hip|bridge/, 'gl'], [/deadlift/, 'ha'], [/squat|leg|lunge|quad/, 'qu'], [/crunch|ab |abs|core|plank|sit.?up|twist|knee raise/, 'ab'], [/back|hyper/, 'lb']]) if (r.test(n)) return k; return ''; };
+const guess = n => { n = n.toLowerCase(); for (const [r, k] of [[/tricep/, 'tr'], [/wrist|forearm|grip/, 'fo'], [/leg curl|hamstring|nordic/, 'ha'], [/calf|calves/, 'ca'], [/curl|bicep/, 'bi'], [/rear delt/, 'rd'], [/lateral|side raise/, 'sd'], [/shoulder|overhead|military/, 'fd'], [/chest|bench|fly|push.?up/, 'ch'], [/pull.?down|pull.?up|lat /, 'la'], [/shrug|trap(?!.?bar)/, 'tp'], [/row/, 'ub'], [/glute|hip|bridge/, 'gl'], [/deadlift/, 'ha'], [/squat|leg|lunge|quad/, 'qu'], [/crunch|ab |abs|core|plank|sit.?up|twist|knee raise/, 'ab'], [/back|hyper/, 'lb']]) if (r.test(n)) return k; return ''; };
 const csv = t => { t = t.replace(/^\uFEFF/, ''); const h = t.split('\n')[0], sep = h.split(';').length > h.split(',').length ? ';' : ',', out = [[]]; let c = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; } else if (ch === '"') q = true; else if (ch === sep) { out.at(-1).push(c); c = ''; } else if (ch === '\n') { out.at(-1).push(c.replace(/\r$/, '')); c = ''; out.push([]); } else c += ch; } if (c || out.at(-1).length) out.at(-1).push(c); const [hd, ...rows] = out.filter(r => r.length > 1); return rows.map(r => Object.fromEntries(hd.map((k, i) => [k.trim(), r[i] ?? '']))); };
 const when = s => { const m = /(\d{1,2})\.?\s+(\p{L}{3})\p{L}*\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([AP]M)?/iu.exec(s); if (m) { const mo = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf({ mai: 'may', okt: 'oct', des: 'dec' }[m[2].toLowerCase()] || m[2].toLowerCase()); let h = +m[4]; if (m[6]) h = h % 12 + (/p/i.test(m[6]) ? 12 : 0); return mo < 0 ? NaN : new Date(+m[3], mo, +m[1], h, +m[5]).getTime(); } return new Date(s.trim().replace(' ', 'T')).getTime(); };
 function match(title, hint = '') {
@@ -898,6 +913,8 @@ const A = {
   view: d => open(live(viewSheet(d.w, d.p))), edit: d => { ui.edit = d.w; open(editSheet); }, back: () => back(),
   again: d => { if (active()) return toast('Finish your current workout first'); const o = d.p && d.p !== soc.me ? soc.people[d.p] : null, w = (o ? o.S : S).w[d.w], day = as(d.p, () => [...(w.day?.length ? w.day : dayM(w))]); if (o) for (const x of w.x) if (o.S.p.custom[x.e] && !S.p.custom?.[x.e]) { (S.p.custom ??= {})[x.e] = o.S.p.custom[x.e]; touch('prefs'); } for (const x of w.x) if (!X(x.e).v[x.q]) setV(x.e, x.q, { h: x.q === 'db' ? 2 : 1 }); ui.sel = day; const n = begin(); n.x = w.x.map(x => ({ ...newEntry(x.e, x.q, n), ...(!o && x.alt && { alt: x.alt }), ...(x.ss && { ss: x.ss }) })); if (!o && planOf(w.plan)) { n.plan = w.plan; n.name = planOf(w.plan).n; } else if (w.name) n.name = w.name; touch(n.id); closeAll(); $('#main').scrollTop = 0; },
   delw: d => { const w = S.w[d.w]; phDrop(w); drop(d.w); closeAll(); toast('Workout deleted', 'Undo', () => { delete S.del[w.id]; S.w[w.id] = w; phBack(w); touch(w.id); render(); }); },
+  avx: () => { const was = S.p.av; delete S.p.av; touch('prefs'); repaint(); toast('Picture removed', 'Undo', () => { S.p.av = was; touch('prefs'); repaint(); }); },
+  avsave: () => { let v; for (const q of [.85, .7, .5]) { v = avPaint(document.createElement('canvas'), 256).toDataURL('image/jpeg', q); if (avOk(v)) break; } if (!avOk(v)) return toast('That picture could not be saved'); S.p.av = v; ui.av = null; touch('prefs'); back(); toast('Picture saved'); },
   prof: d => open(profSheet(d.p)), pex: d => open(exSheet(d.e, d.q, d.p, !all().some(e => e.id === d.e))), talk: d => { ui.re = null; open(talkSheet(d.p, d.w)); if (d.f) $('#msg')?.focus({ preventScroll: true }); }, smore: () => { ui.sn = (ui.sn || 10) + 15; const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; },
   like: d => say(d.p, d.w, o => { o.like = o.like ? 0 : Date.now(); }), send: d => { const i = $('#msg'), x = i.value.trim().slice(0, 300); if (!x) return i.focus(); i.value = ''; const re = ui.re?.w === d.w ? ui.re.c : ''; ui.re = null; say(d.p, d.w, o => { o.c = [...(o.c || []), { id: uid(), t: Date.now(), x, ...(re && { r: re }) }]; }); if (!re) dlg.scrollTop = 1e6; },
   reply: d => { ui.re = { w: $('#talk').dataset.w, c: d.c, n: d.n }; const e = $('#ret'); e.hidden = false; e.firstElementChild.textContent = 'Replying to ' + d.n; $('#msg').focus(); }, unreply: () => { ui.re = null; $('#ret').hidden = true; },
@@ -936,9 +953,10 @@ const I = {
   bw: (d, v) => { S.p.bw = num(v); touch('prefs'); }, bwvol: (d, v, el) => { S.p.bwvol = el.checked; touch('prefs'); },
   hrs: (d, v, el) => { S.p.hrs = el.checked; touch('prefs'); }, shr: (d, v, el) => { S.p.share = el.checked; touch('prefs'); }, nick: (d, v) => { S.p.nick = v.trim(); touch('prefs'); }, wsh: (d, v, el) => { S.w[d.w].hide = el.checked ? 0 : 1; touch(d.w); },
   baron: (d, v, el) => { S.p.bars ??= {}; S.p.bars[d.q] = { on: el.checked, kg: num($('#bk-' + d.q).value) || 0 }; touch('prefs'); }, barkg: (d, v) => { S.p.bars ??= {}; S.p.bars[d.q] = { on: $('#bo-' + d.q).checked, kg: num(v) || 0 }; touch('prefs'); },
-  half: (d, v, el) => { ui.imp.half = el.checked; }, im: (d, v) => { ui.imp.T[d.h][d.f] = v; if (d.f === 'e') paint(1); }
+  avz: (d, v) => { if (ui.av) { ui.av.z = +v || 1; avDraw(); } }, half: (d, v, el) => { ui.imp.half = el.checked; }, im: (d, v) => { ui.imp.T[d.h][d.f] = v; if (d.f === 'e') paint(1); }
 };
 const C = {
+  avpick: async (d, v, el) => { const f = el.files[0]; el.value = ''; if (!f) return; const u = URL.createObjectURL(f); try { const m = new Image(); m.src = u; await m.decode(); const w = m.naturalWidth, h = m.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); ui.av = { m: c, w: c.width, h: c.height, x: c.width / 2, y: c.height / 2, z: 1 }; open(avSheet); } catch { toast('That picture could not be opened'); } finally { URL.revokeObjectURL(u); } },
   ph: async (d, v, el) => { let w = S.w[d.w]; const l = [...el.files]; if (!w || !l.length) return; toast('Adding…'); let bad = 0;
     for (const f of l) { if (phOf(w).length >= MAXP) { toast(`Up to ${MAXP} photos in a workout`); break; } try { const b = await shrink(f), id = uid(), p = phPath(w, id); await (await phBox()).put(phReq(p), new Response(b)); phShow(p, b); (S.up ??= {})[p] = 1; w = S.w[d.w] || w; w.ph = [...phOf(w), id]; touch(w.id); } catch { bad++; } }
     if (bad) toast('That photo could not be added'); else if (phOf(w).length < MAXP || l.length === 1) $('#toast').hidden = true; if (S.w[w.id]) repaint(); sendPhotos(); },

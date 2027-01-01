@@ -4,7 +4,7 @@
 // Splits are estimates in percent; each person can edit them on the exercise page.
 const MUS = {
   ch: 'Chest', fd: 'Front delts', sd: 'Side delts', rd: 'Rear delts', bi: 'Biceps', br: 'Brachialis', tr: 'Triceps', fo: 'Forearms',
-  la: 'Lats', ub: 'Upper back', lb: 'Lower back', ab: 'Abs', gl: 'Glutes', qu: 'Quads', ha: 'Hamstrings', ca: 'Calves', ad: 'Adductors'
+  la: 'Lats', ub: 'Upper back', tp: 'Traps', lb: 'Lower back', ab: 'Abs', gl: 'Glutes', qu: 'Quads', ha: 'Hamstrings', ca: 'Calves', ad: 'Adductors'
 };
 const EQ = {
   bb: 'Barbell', db: 'Dumbbell', sm: 'Smith machine', ma: 'Machine', cb: 'Cable', bw: 'Bodyweight',
@@ -15,6 +15,8 @@ const DAYS = [
   ['Chest', 'ch'], ['Back', 'la ub lb'], ['Shoulders', 'fd sd rd'], ['Biceps', 'bi fo'], ['Triceps', 'tr'],
   ['Glutes', 'gl'], ['Core', 'ab lb']
 ].map(([n, m]) => ({ n, m: m.split(' ') }));
+
+// Traps are the upper part, from the neck to the shoulders. The middle and lower part pull the shoulder blades together and count as upper back.
 
 // Parts of a muscle group: [group, name]. HEADS holds how an exercise shares its chest work between upper, mid and lower,
 // and its biceps work between long head and short head, in percent. Estimates from bench angle, arm position and grip.
@@ -36,7 +38,7 @@ bench|Bench press|ch50 tr27 fd23|bb,db:ch55 tr20 fd25,sm:ch52 tr27 fd21,ma:ch57 
 incline|Incline press|ch45 fd32 tr23|db:ch48 fd33 tr19,bb,sm:ch47 fd30 tr23,ma:ch50 fd29 tr21,cb:ch50 fd32 tr18||incline bench press;incline chest press;incline dumbbell press|Set the bench to about 30 degrees. Steeper moves work towards the shoulders.;Lower to the upper chest with your elbows slightly tucked.;Press up and slightly back, without shrugging.
 fly|Chest fly|ch80 fd20|cb*2,ma:ch85 fd15,db:ch78 fd22||butterfly;pec deck;cable fly crossovers;cable crossover;low cable fly crossovers;seated chest fly|Keep a small, fixed bend in your elbows.;Open your arms until you feel a stretch across the chest.;Bring your hands together in a wide arc and squeeze briefly.
 ohp|Overhead press|fd48 tr27 sd25|db:fd46 tr22 sd32,bb,sm:fd50 tr28 sd22,ma:fd50 tr27 sd23||shoulder press;military press;seated shoulder press;standing military press;seated overhead press|Start with the weight at shoulder height and your ribs down.;Press up until your arms are straight and in line with your ears.;Lower under control to about chin or shoulder height.
-latraise|Lateral raise|sd80 fd8 ub12|db,cb*1u:sd84 fd6 ub10,ma:sd86 fd5 ub9||side lateral raise;seated lateral raise;single arm lateral raise|Stand tall with a slight bend in your elbows.;Raise your arms out to the sides to about shoulder height, leading with the elbows.;Lower slowly instead of letting the weight drop.
+latraise|Lateral raise|sd80 fd8 tp12|db,cb*1u:sd84 fd6 tp10,ma:sd86 fd5 tp9||side lateral raise;seated lateral raise;single arm lateral raise|Stand tall with a slight bend in your elbows.;Raise your arms out to the sides to about shoulder height, leading with the elbows.;Lower slowly instead of letting the weight drop.
 pushdown|Triceps pushdown|tr92 fo8|rp,ba|o|triceps rope pushdown;tricep pushdown;triceps pressdown;rope pushdown|Pin your elbows to your sides.;Push down until your arms are straight.;Let the weight up slowly without your elbows drifting forward.
 ohtri|Overhead triceps extension|tr93 fo7|rp,ba,db*1,ez,ma||triceps extension;seated triceps extension;overhead tricep extension|Hold the weight overhead with your elbows pointing forward or up.;Bend only at the elbows until you feel a stretch.;Straighten your arms without flaring your elbows wide.
 dip|Dip|ch42 tr40 fd18|bw,ma:ch38 tr46 fd16||chest dip;triceps dip;tricep dip;seated dip machine|Start with straight arms and your shoulders down.;Lower until your upper arms are about parallel to the floor. Lean forward for more chest.;Press up without locking out hard.
@@ -65,9 +67,9 @@ chinup|Chin-up|la46 bi32 ub15 fo7|bw,bd||chin up;chin up weighted;chinup|Hang wi
 csrow|Chest-supported row|ub46 la30 rd12 bi12|db,ma,bb||chest supported incline row;chest supported row;incline row;seal row|Lie face down on an incline bench or against the pad.;Pull your elbows back and squeeze your shoulder blades.;Lower fully without lifting your chest.
 tbar|T-bar row|ub42 la32 bi13 rd8 lb5|ma,bb*1||t bar row;landmine row;chest supported t bar row|Stand over the bar, or lie against the pad, with a flat back.;Pull towards your chest or stomach.;Lower until your arms are straight.
 straightarm|Straight-arm pulldown|la82 tr10 rd8|rp,ba|o|straight arm lat pulldown;rope straight arm pulldown|Stand leaning slightly forward with almost straight arms.;Pull the rope or bar down in an arc to your thighs.;Return until you feel your lats stretch.
-shrug|Shrug|ub88 fo12|db,bb,sm,tb,ma||shrug|Stand tall holding the weight with straight arms.;Lift your shoulders straight up towards your ears.;Lower slowly. Don't roll your shoulders.
+shrug|Shrug|tp80 fo12 ub8|db,bb,sm,tb,ma||shrug|Stand tall holding the weight with straight arms.;Lift your shoulders straight up towards your ears.;Lower slowly. Don't roll your shoulders.
 pullover|Pullover|la68 ch22 tr10|db*1,cb,ma:la82 ch10 tr8||dumbbell pullover|Lie with the weight held over your chest.;Lower it back behind your head with a slight elbow bend.;Pull it back over your chest.
-uprow|Upright row|sd52 ub36 bi12|cb,ez,db,bb||upright row|Hold the weight slightly wider than shoulder width.;Pull your elbows up and out to about shoulder height.;Lower slowly. Stop if it pinches your shoulders.
+uprow|Upright row|sd52 tp26 bi12 ub10|cb,ez,db,bb||upright row|Hold the weight slightly wider than shoulder width.;Pull your elbows up and out to about shoulder height.;Lower slowly. Stop if it pinches your shoulders.
 revcurl|Reverse curl|fo62 bi38|ez,db,cb,bb||reverse curl;reverse grip curl|Grip with your palms facing down.;Curl up while your wrists stay straight.;Lower slowly.
 wrist|Wrist curl|fo100|db,bb,cb||seated wrist curl;seated palms up wrist curl;behind the back wrist curl|Rest your forearms on your thighs or a bench.;Let the weight roll down towards your fingers.;Curl your wrists up.
 concurl|Concentration curl|bi90 fo10|db*1,cb|u|concentration curl|Sit with your elbow against the inside of your thigh.;Curl up towards your shoulder.;Lower until your arm is almost straight.
@@ -85,7 +87,7 @@ lunge|Lunge|qu45 gl38 ad9 ha8|db,bb,sm,bw,kb*2|u|walking lunge;reverse lunge;for
 seatedcalf|Seated calf raise|ca100|ma,db,sm||seated calf raise|Place the pad just above your knees.;Lower your heels all the way.;Press up and pause at the top.
 abduct|Hip abduction|gl100|ma,cb,bd||hip abduction|Sit with your back against the pad.;Push your knees apart.;Return slowly without letting the weights drop.
 adduct|Hip adduction|ad100|ma,cb||hip adduction|Start with your legs apart at a comfortable stretch.;Squeeze your knees together.;Open slowly again.
-deadlift|Deadlift|gl30 ha26 lb20 ub12 qu8 fo4|bb,tb:gl29 qu25 ha19 lb13 ub10 fo4||conventional deadlift|Stand with the bar over the middle of your feet.;Grip, brace your stomach and flatten your back.;Push the floor away with the bar close to your legs, then stand tall.
+deadlift|Deadlift|gl30 ha26 lb20 tp8 qu8 ub4 fo4|bb,tb:gl29 qu25 ha19 lb13 tp8 ub2 fo4||conventional deadlift|Stand with the bar over the middle of your feet.;Grip, brace your stomach and flatten your back.;Push the floor away with the bar close to your legs, then stand tall.
 sumo|Sumo deadlift|gl32 qu20 ha18 ad16 lb10 fo4|bb,db*1||sumo deadlift|Stand wide with your toes turned out.;Grip inside your legs and drop your hips.;Push your knees out and stand up with the bar close.
 goblet|Goblet squat|qu55 gl28 ad9 ab8|db*1,kb*1||goblet squat|Hold the weight close to your chest.;Squat down between your knees with a tall chest.;Push up through your whole foot.
 frontsq|Front squat|qu60 gl24 ad8 ub4 ab4|bb,sm,db||front squat|Rest the weight on the front of your shoulders with your elbows high.;Squat down with your upper body as upright as you can.;Drive up without dropping your elbows.
@@ -114,7 +116,7 @@ twist|Russian twist|ab100|bw,db*1,pl,kb*1||russian twist;russian twist weighted|
 });
 // Stretches, mobility and warm-up: id | name | muscles and how much of each | flags: t = timed in seconds, u = one side at a time | usual seconds or reps | also known as | how-to steps
 // They are kept apart from the strength exercises: they have no weight and never count in volume, muscle shares, records or the coach. Written by tools/player/stretches.py.
-const SMUS = { ...Object.fromEntries(Object.entries(MUS)), hf: 'Hip flexors', av: 'Outer hips', ti: 'Shins', tp: 'Traps', ob: 'Side abs', ne: 'Neck' }, SMAP = { hf: 'qu', av: 'gl', ti: 'ca', tp: 'ub', ob: 'ab', ne: 'ub' };
+const SMUS = { ...Object.fromEntries(Object.entries(MUS)), hf: 'Hip flexors', av: 'Outer hips', ti: 'Shins', ob: 'Side abs', ne: 'Neck' }, SMAP = { hf: 'qu', av: 'gl', ti: 'ca', ob: 'ab', ne: 'tp' };
 const STRETCH = /*STRETCH*/`
 # Warm-up
 legswf|Leg swing, forward|hf100 ha80 gl60|u|15|leg swings front to back;forward leg swings|Stand tall and hold on to something with one hand.;Swing the outer leg forward and back in a relaxed arc.;Start small and let the swing grow a little each time.;Do all your reps, then change leg.
