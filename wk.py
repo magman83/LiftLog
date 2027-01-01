@@ -21,3 +21,9 @@ with sync_playwright() as p:
         a,c=[Image.open(f'out/{e}-{sch}{i}.png').convert('RGB') for e in('webkit','chromium')];d=ImageChops.difference(a,c).convert('L');m=d.resize((39,10),Image.BOX)
         print(sch,i,a.size,c.size,'mean difference',round(ImageStat.Stat(d).mean[0],2),'largest block',max(m.getdata()))
         if max(m.getdata())>18: [print('   ',''.join(' .:-=+*#%@'[min(9,m.getpixel((x,y))//8)] for x in range(39))) for y in range(10)]
+
+  # the names outside the lens must not jump when the lens starts to move
+  for e in('webkit','chromium'):
+    for sch in('dark','light'):
+        a,c=[Image.open(f'out/{e}-{sch}{i}.png').convert('L').crop((860,60,1080,200)) for i in(0,1)]
+        best=min((ImageStat.Stat(ImageChops.difference(a.crop((9,9,210,130)),c.crop((9+x,9+y,210+x,130+y)))).mean[0],x,y) for x in range(-6,7) for y in range(-6,7));print('JUMP',e,sch,'as is',round(ImageStat.Stat(ImageChops.difference(a,c)).mean[0],2),'best (diff, x, y in 1/3 pt)',best)

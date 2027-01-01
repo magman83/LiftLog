@@ -4,7 +4,10 @@ def rq(m,p,b=None):
     r=u.Request('http://127.0.0.1:4455'+p,method=m,data=None if b is None else json.dumps(b).encode(),headers={'Content-Type':'application/json'})
     try: return json.loads(u.urlopen(r,timeout=240).read())['value']
     except u.HTTPError as e: print('HTTP',p,e.code,e.read()[:600]);raise
-v=rq('POST','/session',{'capabilities':{'alwaysMatch':{'browserName':'safari','platformName':'iOS','safari:useSimulator':True,'safari:deviceUDID':D}}});S='/session/'+v['sessionId'];print(v['capabilities'])
+for attempt in range(4):
+  try:
+    v=rq('POST','/session',{'capabilities':{'alwaysMatch':{'browserName':'safari','platformName':'iOS','safari:useSimulator':True,'safari:deviceUDID':D}}});S='/session/'+v['sessionId'];print(v['capabilities']);break
+  except Exception as e: print('again',e);time.sleep(20)
 js=lambda s:rq('POST',S+'/execute/sync',{'script':'return '+s,'args':[]})
 def shot(n): subprocess.run(['xcrun','simctl','io',D,'screenshot',f'out/{n}.png'],capture_output=True)
 rq('POST',S+'/url',{'url':'http://127.0.0.1:8123/simtest.html'});time.sleep(5)
