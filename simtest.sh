@@ -3,5 +3,5 @@ D=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys;d=json.load(sys.stdin)['devices'];c=[(k,x) for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'] in('iPhone 17','iPhone 17 Pro')];print(c[-1][1]['udid'])")
 xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1; xcrun simctl ui $D appearance dark
 python3 -m http.server 8123 >/dev/null 2>&1 &
-sudo safaridriver --enable; safaridriver -p 4455 >out/driver.txt 2>&1 &
+S=$(xcode-select -p)/Applications/Simulator.app; ls -d $S; /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f $S; open -a $S --args -CurrentDeviceUDID $D; sleep 25; pip3 install --break-system-packages pillow >/dev/null 2>&1; sudo safaridriver --enable; safaridriver -p 4455 >out/driver.txt 2>&1 &
 sleep 4; UDID=$D python3 simtest.py 2>&1 | tee out/log.txt

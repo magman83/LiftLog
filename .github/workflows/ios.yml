@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: pip install playwright && python3 -m playwright install --with-deps webkit >/dev/null && mkdir -p out && (python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 2; python3 wk.py
+      - run: pip install playwright pillow && python3 -m playwright install --with-deps webkit chromium >/dev/null && mkdir -p out && (python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 2; python3 wk.py
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: webkit, path: out, retention-days: 1 }
