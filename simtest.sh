@@ -1,4 +1,4 @@
-set -x; mkdir -p out; xcodebuild -version; xcrun simctl list runtimes | grep iOS
+set -x; mkdir -p out; ls -d /Applications/Xcode*; X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | grep iOS
 D=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys;d=json.load(sys.stdin)['devices'];c=[(k,x) for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'] in('iPhone 17','iPhone 17 Pro')];print(c[-1][1]['udid'])")
 xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1; xcrun simctl ui $D appearance dark

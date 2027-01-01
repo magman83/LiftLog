@@ -9,7 +9,7 @@ js=lambda s:rq('POST',S+'/execute/sync',{'script':'return '+s,'args':[]})
 def shot(n): subprocess.run(['xcrun','simctl','io',D,'screenshot',f'out/{n}.png'],capture_output=True)
 rq('POST',S+'/url',{'url':'http://127.0.0.1:8123/simtest.html'});time.sleep(5)
 print('UA',js('navigator.userAgent'),'ERR',js('ERR'),'dpr',js('devicePixelRatio'),'calm',js("matchMedia('(prefers-reduced-motion: reduce)').matches"),'canvas',js("[...document.querySelectorAll('#optics')].map(c=>[c.width,c.height])"))
-r=js("(()=>{const r=document.querySelector('#tabs').getBoundingClientRect();return [r.left,r.top,r.width]})()");w=r[2]/4;y=int(r[1]+28);X=lambda f:int(r[0]+w*f)
+r=js("(()=>{const r=document.querySelector('#tabs').getBoundingClientRect();return [r.left,r.top,r.width]})()");w=r[2]/4;y=int(r[1]+24);X=lambda f:int(r[0]+w*f)
 def act(a): rq('POST',S+'/actions',{'actions':[{'type':'pointer','id':'f1','parameters':{'pointerType':'touch'},'actions':a}]})
 mv=lambda f,d:{'type':'pointerMove','duration':d,'x':X(f),'y':y,'origin':'viewport'};dn={'type':'pointerDown','button':0};up={'type':'pointerUp','button':0};ps=lambda d:{'type':'pause','duration':d}
 def rep(n):
