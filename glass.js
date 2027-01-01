@@ -4,7 +4,7 @@
 'use strict';
 function glassBar(glass, { tabs, icons, pick }) {
   const PAD = 14, lens = glass.querySelector('#lens'), row = glass.querySelector('#tabs'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let cv, gl, U, texA, texB, key = '', at = -1, grip = null, raf = 0, last = 0, hold = 0, picked = 0, W = 0, cell = 0, lensInk, plain, dead = false;
+  let cv, gl, U, texA, texB, key = '', at = -1, grip = null, raf = 0, last = 0, hold = 0, picked = 0, W = 0, tall = 0, cell = 0, lensInk, plain, dead = false;
   const s = { x: 0, v: 0, l: 0, lv: 0, tx: 0, tl: 0 };
   const VS = 'attribute vec2 a;varying vec2 v;uniform vec2 R;void main(){v=(a*.5+.5)*R;v.y=R.y-v.y;gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 R,C,H;uniform vec4 G,F;uniform float L,K;
@@ -53,7 +53,7 @@ gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
   }
   function dress() {
     if (gl?.isContextLost()) gl = null; if (!gl && (dead || !start())) { dead = true; return false; }
-    const box = glass.getBoundingClientRect(), k = Math.min(3, devicePixelRatio || 1); W = box.width; cell = (W - 8) / tabs.length;
+    const box = glass.getBoundingClientRect(), k = Math.min(3, devicePixelRatio || 1); W = box.width; tall = box.height; cell = (W - 8) / tabs.length;
     lensInk = getComputedStyle(lens).color; plain = getComputedStyle(glass).color;
     const now = [W, box.height, k, plain, lensInk, !!row.querySelector('.dot'), document.fonts?.status].join(); if (now === key) return true;
     cv.width = Math.round((W + 2 * PAD) * k); cv.height = Math.round((box.height + 2 * PAD) * k); gl.viewport(0, 0, cv.width, cv.height);
@@ -62,9 +62,9 @@ gl_FragColor=mix(c,o,smoothstep(-.5,.5,d));}`;
   }
   const mid = i => 4 + cell * (i + .5);
   function draw() {
-    const fast = Math.min(1, Math.abs(s.v) / 1900), L = Math.max(0, s.l), w = cell / 2 * (1 + .14 * L + .16 * fast * L), h = 28 * (1 + .31 * L * (1 - 1.15 * fast)), x = Math.min(W + 5 - w, Math.max(w - 5, s.x));
-    gl.uniform2f(U.C, x + PAD, 32 + PAD); gl.uniform2f(U.H, w, h); gl.uniform1f(U.L, Math.min(1.08, L)); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    Object.assign(lens.style, { left: x - w + 'px', width: 2 * w + 'px', top: 32 - h + 'px', height: 2 * h + 'px' });
+    const fast = Math.min(1, Math.abs(s.v) / 1900), L = Math.max(0, s.l), w = cell / 2 * (1 + .14 * L + .16 * fast * L), h = (tall / 2 - 4) * (1 + .42 * L * (1 - 1.15 * fast)), x = Math.min(W + 5 - w, Math.max(w - 5, s.x));
+    gl.uniform2f(U.C, x + PAD, tall / 2 + PAD); gl.uniform2f(U.H, w, h); gl.uniform1f(U.L, Math.min(1.08, L)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    Object.assign(lens.style, { left: x - w + 'px', width: 2 * w + 'px', top: tall / 2 - h + 'px', height: 2 * h + 'px' });
   }
   function frame(now) {
     const dt = Math.max(.002, Math.min(.034, (now - last) / 1000)); last = now; // (the first frame can be stamped before the touch)
