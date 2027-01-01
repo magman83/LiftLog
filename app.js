@@ -242,29 +242,14 @@ const rel = h => { const mx = Math.max(...Object.values(h), 0) || 1; return Obje
 
 /* ---------- main screens ---------- */
 const ICON = { social: '<path stroke-linejoin="round" d="M9 20.500S2 16.300 2 11.400A3.900 3.900 0 0 1 9 9a3.900 3.900 0 0 1 7 2.400c0 4.900-7 9.100-7 9.100z"/><path stroke-linejoin="round" d="M12.600 5.600A2.900 2.900 0 0 1 17.300 4.600a2.900 2.900 0 0 1 4.700 2.200c0 2.500-1.700 4.500-3.300 5.900"/>', train: '<path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/>', lib: '<path d="M4 6h16M4 12h16M4 18h10"/>', stats: '<path d="M5 20V11M12 20V4M19 20v-6"/>', hist: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>' };
-// The glass lens in the tab bar: slides to the chosen tab, and can be dragged from tab to tab.
-const TABS = ['train', 'stats', 'hist', 'social'], glass = $('#glass'); let lensAt = -1, lensT, grip = null, dragged = false;
-function lens(i) {
-  if (i < 0 || grip?.on) return; if (lensAt >= 0 && lensAt !== i) { glass.classList.add('slide'); clearTimeout(lensT); lensT = setTimeout(() => glass.classList.remove('slide'), 380); }
-  lensAt = i; glass.style.setProperty('--i', i);
-}
-{
-  const at = e => { const r = $('#tabs').getBoundingClientRect(); return Math.min(TABS.length - 1, Math.max(0, (e.clientX - r.left) / r.width * TABS.length - .5)); };
-  glass.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; grip = { x: e.clientX, id: e.pointerId, on: false }; dragged = false; });
-  glass.addEventListener('pointermove', e => {
-    if (!grip || e.pointerId !== grip.id) return; if (!grip.on) { if (Math.abs(e.clientX - grip.x) < 8) return; grip.on = true; glass.setPointerCapture(grip.id); glass.classList.add('drag', 'press'); }
-    const i = at(e); glass.style.setProperty('--i', i.toFixed(3)); [...$('#tabs').children].forEach((b, n) => b.classList.toggle('near', n === Math.round(i)));
-  });
-  const end = e => {
-    if (!grip || e.pointerId !== grip.id) return; const on = grip.on; grip = null; glass.classList.remove('drag', 'press'); if (!on) return;
-    dragged = true; setTimeout(() => dragged = false, 60); const i = e.type === 'pointerup' ? Math.round(at(e)) : lensAt; lensAt = i; glass.style.setProperty('--i', i); for (const b of $('#tabs').children) b.classList.remove('near');
-    if (e.type === 'pointerup' && (TABS[i] !== ui.tab || sheets.length)) A.tab({ k: TABS[i] });
-  };
-  glass.addEventListener('pointerup', end); glass.addEventListener('pointercancel', end); glass.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
-}
+// The same icons filled, for the chosen tab
+const ICON_ON = { social: '<path fill="currentColor" stroke-linejoin="round" d="M9 20.500S2 16.300 2 11.400A3.900 3.900 0 0 1 9 9a3.900 3.900 0 0 1 7 2.400c0 4.900-7 9.100-7 9.100z"/><path fill="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M13.200 5.800A2.700 2.700 0 0 1 17.500 4.900a2.700 2.700 0 0 1 4.300 2c0 1.900-1.300 3.700-2.700 5C18.700 8.600 16.200 6.200 13.200 5.800z"/>', train: '<path stroke-width="3.400" d="M6.500 6.200v11.600M17.500 6.200v11.600"/><path stroke-width="2.600" d="M2.600 9.700v4.600M21.400 9.700v4.600M6.500 12h11"/>', stats: '<path stroke-width="4" d="M5 19V12M12 19V5M19 19v-4"/>', hist: '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM11 7.500a1 1 0 0 1 2 0v3.970l2.560 1.700a1 1 0 0 1-1.120 1.660l-3-2A1 1 0 0 1 11 12z"/>' };
+// The bottom bar, with a glass lens that can be dragged from tab to tab: see glass.js
+const TABS = ['train', 'stats', 'hist', 'social'], glass = $('#glass');
+const bar = glassBar(glass, { tabs: TABS, icons: Object.fromEntries(TABS.map(k => [k, [ICON[k], ICON_ON[k]]])), pick: k => A.tab({ k }) });
 function render() {
-  $('#tabs').innerHTML = [['train', 'Train'], ['stats', 'Statistics'], ['hist', 'History'], ['social', 'Social']].map(([k, n]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[k]}</svg>${k === 'social' && ui.tab !== k && news() ? '<i class="dot"></i><span class="sr">New. </span>' : ''}${n}</button>`).join('');
-  lens(TABS.indexOf(ui.tab));
+  $('#tabs').innerHTML = [['train', 'Train'], ['stats', 'Statistics'], ['hist', 'History'], ['social', 'Social']].map(([k, n]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${(ui.tab === k ? ICON_ON : ICON)[k]}</svg>${k === 'social' && ui.tab !== k && news() ? '<i class="dot"></i><span class="sr">New. </span>' : ''}${n}</button>`).join('');
+  bar.set(TABS.indexOf(ui.tab));
   const w = active(); $('#main').className = ui.tab === 'train' && w ? 'work' : ui.tab; $('#main').innerHTML = ui.tab === 'train' ? (w ? workout(w) : start()) : ui.tab === 'stats' ? stats() : ui.tab === 'social' ? socialTab() : hist(); charts(); photos(); status();
 }
 // Ready-made workouts live in a person's private preferences (p.plans): [{id, n: name, day: [muscles], x: [{c: [choices], tip}]}].
