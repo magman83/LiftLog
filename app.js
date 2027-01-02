@@ -553,11 +553,20 @@ const closeMenu = () => { if (menu.hidden) return; pane.style.transform = ''; me
   const end = e => { if (e.pointerId !== id) return; id = null; if (!menu.classList.contains('drag')) return; menu.classList.remove('drag'); if (moved > 70) closeMenu(); else pane.style.transform = ''; };
   pane.addEventListener('pointerup', end); pane.addEventListener('pointercancel', end);
   menu.addEventListener('click', e => { if (moved > 6) { moved = 0; e.stopPropagation(); return; } if (e.target === menu.firstElementChild || e.target.closest('[data-a]')) closeMenu(); }, true); }
-// While the keyboard of a phone is up the tab bar is away, and the comment field moves down to the keyboard.
-{ const typing = e => e?.tagName === 'TEXTAREA' || e?.tagName === 'INPUT' && !/^(checkbox|radio|range|file|date|datetime-local|button|submit)$/.test(e.type), root = document.documentElement.classList; let t;
-  document.addEventListener('focusin', e => { if (!typing(e.target) || !matchMedia('(pointer: coarse)').matches) return; clearTimeout(t); root.add('kb');
-    if (e.target.id === 'msg') setTimeout(() => { const v = visualViewport, m = $('#msg'), d = v && m && m === document.activeElement ? m.getBoundingClientRect().bottom + 14 - v.offsetTop - v.height : 0; if (d > 0) scrollBy(0, d); }, 450); });
-  document.addEventListener('focusout', () => { clearTimeout(t); t = setTimeout(() => { if (!typing(document.activeElement)) root.remove('kb'); }, 250); }); }
+// While the keyboard of a phone is up the tab bar is away. On the comments page the page itself stays where it is and only the field
+// moves up. An iPhone would push the whole page up to show the field, so the field is lifted first, by the height the keyboard had
+// last time, and the page is put back if it was pushed anyway.
+{ const typing = e => e?.tagName === 'TEXTAREA' || e?.tagName === 'INPUT' && !/^(checkbox|radio|range|file|date|datetime-local|button|submit)$/.test(e.type), html = document.documentElement, root = html.classList, v = window.visualViewport; let t, full = 0, wide = 0, fitT = 0, off = 0;
+  const open_ = () => { if (v && (v.width !== wide || v.height > full)) { full = v.height; wide = v.width; } }, lift = g => html.style.setProperty('--kbg', g + 'px'), shift = o => { off = o; html.style.setProperty('--kbo', o + 'px'); };
+  const on = () => root.contains('kb') && document.activeElement?.id === 'msg';
+  const fit = last => { if (!v || !on()) return; const g = Math.max(0, Math.round(full - v.height)); if (g > 120) { lift(g); try { localStorage.setItem('liftlog-kb', g); } catch {} } else if (last === 1) lift(0);
+    scrollTo(0, 0); requestAnimationFrame(() => { if (!on()) return; const o = Math.round(v.offsetTop - (dlg.getBoundingClientRect().top - off)); if (Math.abs(o - off) > 1) shift(Math.max(0, o)); }); };
+  const soon = () => { clearTimeout(fitT); fitT = setTimeout(fit, 60); };
+  open_(); v?.addEventListener('resize', () => { open_(); soon(); }); v?.addEventListener('scroll', soon);
+  document.addEventListener('focusin', e => { if (!typing(e.target) || !matchMedia('(pointer: coarse)').matches) return; clearTimeout(t); if (!root.contains('kb')) open_(); root.add('kb'); if (e.target.id !== 'msg') return;
+    if (full - (v?.height ?? full) < 120) { let g = 0; try { g = +localStorage.getItem('liftlog-kb'); } catch {} lift(g > 120 && g < full * .7 ? g : Math.round(full * .46)); }
+    for (const ms of [0, 120, 350]) setTimeout(fit, ms); setTimeout(fit, 700, 1); });
+  document.addEventListener('focusout', () => { clearTimeout(t); t = setTimeout(() => { if (typing(document.activeElement)) return; root.remove('kb'); lift(0); shift(0); }, 250); }); }
 let toastT; const toast = (m, act, f) => { const t = $('#toast') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'toast', className: 'toast' })); document.body.append(t); t.innerHTML = `<span>${esc(m)}</span>${act ? `<button>${act}</button>` : ''}`; t.hidden = false; if (act) t.lastChild.onclick = () => { t.hidden = true; f(); }; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, act ? 5500 : 3000); };
 
 const cur = () => ui.edit ? S.w[ui.edit] : active();
@@ -1006,10 +1015,14 @@ const back0 = back; A.close = A.back = () => { if (ui.edit && sheets.at(-1) === 
 /* ---------- press feedback ----------
    What you touch lights up and sinks in right away. A quick tap would open the next page before that is seen,
    so buttons that open a page wait until the light has been on for a tenth of a second. */
-let press = null, pressAt = 0, going = 0, finger = false; const unpress = () => { const b = press; if (!b) return; press = null; setTimeout(() => b.classList.remove('down', 'wide'), Math.max(0, pressAt + 130 - performance.now())); };
+// A finger that only scrolls past lights nothing: it has to rest for a moment or let go. The big workout cards never light up.
+let press = null, pressAt = 0, going = 0, finger = false, lit = false, litT = 0, px = 0, py = 0;
+const light = () => { clearTimeout(litT); if (!press || lit) return; lit = true; pressAt = performance.now(); press.classList.add('down'); if (press.offsetWidth > 240 && !press.matches('.btn')) press.classList.add('wide'); };
+const unpress = () => { clearTimeout(litT); const b = press; press = null; if (b && lit) setTimeout(() => b.classList.remove('down', 'wide'), Math.max(0, pressAt + 130 - performance.now())); lit = false; };
 const SLOW = new Set('alt again back broask bros cal close cmp cmpick coach edit ex explore exset finish gmopen gym gympage gympick order pedit pex pfrom phv prof pview pwopen rcopen save settings split start pstart plan view wall wc wcpick xpage'.split(' '));
-document.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; unpress(); finger = e.pointerType === 'touch'; const b = e.target.closest?.('button,[data-a],a.btn,label.btn,label.chk'); if (!b || b.disabled || b.closest('#glass,.hdl')) return; press = b; pressAt = performance.now(); b.classList.add('down'); if (b.offsetWidth > 240 && !b.matches('.btn')) b.classList.add('wide'); }, { capture: true, passive: true });
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, unpress, { capture: true, passive: true });
+document.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; unpress(); pressAt = 0; finger = e.pointerType === 'touch'; const b = e.target.closest?.('button,[data-a],a.btn,label.btn,label.chk'); if (!b || b.disabled || b.closest('#glass,.hdl') || b.matches('.card,.hd,.ga,.card>.per,.card .xs *,.card .gyp')) return; press = b; px = e.clientX; py = e.clientY; litT = setTimeout(light, finger ? 80 : 0); }, { capture: true, passive: true });
+document.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - px, e.clientY - py) > 8) unpress(); }, { capture: true, passive: true });
+document.addEventListener('pointerup', () => { light(); unpress(); }, { capture: true, passive: true }); document.addEventListener('pointercancel', unpress, { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const go = () => A[b.dataset.a]({ ...b.dataset }, b, e), left = pressAt + 100 - performance.now(); if (going) return; if (!finger || !SLOW.has(b.dataset.a) || left <= 0) return go(); going = setTimeout(() => { going = 0; go(); }, left); });
 const typed = f => (d, v, el) => { const s = cur().x[d.x].s[d.j]; s[f] = num(v); if (s.g) s.g = s.g.filter(z => z !== f); el.classList.remove('ghost'); hints(cur().x[d.x], d.x); touch(cur().id); };
 const I = {
