@@ -152,7 +152,18 @@ export const CLIPS: Record<string, [string, [string, number][], number?]> = {"sq
   "glutekick|ma": ["glute-kickback-machine", [["gl", 1.0], ["ha", 1.0]]],
   "backext|ma": ["machine-back-extension", [["lb", 1.0], ["gl", 1.0], ["ha", 1.0]], 115],
   "cablecrunch|ma": ["machine-crunch", [["ab", 1.0], ["ab", 0.3]]],
-  "twist|db": ["dumbbell-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]]}
+  "twist|db": ["dumbbell-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]],
+  "declcrunch|bw": ["decline-crunch", [["ab", 1.0], ["ab", 0.3]]],
+  "declcrunch|pl": ["plate-decline-crunch", [["ab", 1.0], ["ab", 0.3]]],
+  "declcrunch|db": ["dumbbell-decline-crunch-behind-head", [["ab", 1.0], ["ab", 0.3]]],
+  "kneeraise|bw": ["hanging-knee-raises", [["ab", 1.0], ["", 0], ["fo", 1.0]]],
+  "abwheel|bw": ["ab-wheel-rollout", [["ab", 1.0], ["la", 1.0], ["fd", 1.0]]],
+  "backext|pl": ["plate-45-degree-back-extension", [["lb", 1.0], ["gl", 1.0], ["ha", 1.0]]],
+  "crunch|pl": ["plate-crunch", [["ab", 1.0], ["ab", 0.3]]],
+  "twist|pl": ["plate-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]],
+  "twist|kb": ["kettlebell-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]],
+  "lowfly|cb": ["cable-low-to-high-fly", [["ch", 1.0], ["fd", 1.0]]],
+  "bbwrist|bb": ["barbell-behind-the-back-wrist-curl", [["fo", 1.0]]]}
 export const TIPS: Record<string, string> = {
   'squat|sm': 'Hips down and back, whole foot on the floor, knees in line with the toes.',
   'rdl|bb': 'Push your hips back with a flat back. The bar slides close to your legs.',
@@ -308,6 +319,17 @@ export const TIPS: Record<string, string> = {
   'backext|ma': 'Move at the hips and stop when the body is straight. Look down at the floor.',
   'cablecrunch|ma': 'Curl the ribs down towards your hips. Hands don’t pull on the neck.',
   'twist|db': 'Turn the whole upper body, not just the arms. Chest stays up.',
+  'declcrunch|bw': 'Curl the shoulders up from the bench. Don’t pull on your neck.',
+  'declcrunch|pl': 'Keep the plate close to your chest and curl your ribs towards your hips.',
+  'declcrunch|db': 'Keep the dumbbell still behind your head and curl your ribs towards your hips.',
+  'kneeraise|bw': 'Pull the knees up and curl the hips at the top. Lower slowly without swinging.',
+  'abwheel|bw': 'Keep the stomach tight and the lower back still. Only roll as far as you can hold it.',
+  'backext|pl': 'Hold the plate to your chest and rise until your body is one straight line. Don’t lean back further.',
+  'crunch|pl': 'Keep the plate close to your chest and lift the shoulder blades off the floor.',
+  'twist|pl': 'Turn the whole upper body, not just the arms. Chest stays up.',
+  'twist|kb': 'Turn the whole upper body, not just the arms. Chest stays up.',
+  'bbwrist|bb': 'Arms stay straight by your sides. Let the bar roll down to your fingers, then curl the wrists up.',
+  'lowfly|cb': 'Sweep the hands up and together at chest height. The elbows keep the same small bend.',
 }
 /** Common mistakes: clip -> [form in the clip, part of the body to mark, text]. From the catalog of the 3D exercises. */
 export const MISTAKES: Record<string, [string, string, string][]> = {
@@ -465,4 +487,15 @@ export const MISTAKES: Record<string, [string, string, string][]> = {
   "machine-back-extension": [["over", "back", "Going up too far"], ["neck", "neck", "Head is thrown back"], ["tempo", "torso", "Rushing the reps"]],
   "machine-crunch": [["neck", "neck", "Pulling on the neck"], ["half", "torso", "Only half the way"], ["tempo", "torso", "Rushing the reps"]],
   "dumbbell-russian-twist": [["arms", "torso", "Only the arms move"], ["neck", "neck", "Head drops forward"], ["tempo", "torso", "Rushing the reps"]],
+  "decline-crunch": [["neck", "neck", "Pulling on the neck"], ["half", "torso", "Only half the way"], ["tempo", "torso", "Rushing the reps"]],
+  "plate-decline-crunch": [["neck", "neck", "Head drops forward"], ["half", "torso", "Only half the way"], ["tempo", "torso", "Rushing the reps"]],
+  "dumbbell-decline-crunch-behind-head": [["neck", "neck", "Pulling on the neck"], ["half", "torso", "Only half the way"], ["tempo", "torso", "Rushing the reps"]],
+  "hanging-knee-raises": [["half", "hips", "Legs lift only a little"], ["swing", "torso", "Body swings"]],
+  "ab-wheel-rollout": [["arch", "back", "Lower back sags"], ["hips", "hips", "Hips stay back"], ["neck", "neck", "Head drops forward"]],
+  "plate-45-degree-back-extension": [["over", "back", "Going up too far"], ["neck", "neck", "Head drops forward"], ["tempo", "torso", "Rushing the reps"]],
+  "plate-crunch": [["neck", "neck", "Head drops forward"], ["half", "torso", "Only half the way"], ["tempo", "torso", "Rushing the reps"]],
+  "plate-russian-twist": [["arms", "torso", "Only the arms move"], ["neck", "neck", "Head drops forward"], ["tempo", "torso", "Rushing the reps"]],
+  "kettlebell-russian-twist": [["arms", "torso", "Only the arms move"], ["neck", "neck", "Head drops forward"], ["tempo", "torso", "Rushing the reps"]],
+  "barbell-behind-the-back-wrist-curl": [["half", "wrists", "Only half the way"], ["elbows", "elbows", "Elbows bend to help"], ["tempo", "torso", "Rushing the reps"]],
+  "cable-low-to-high-fly": [["bent", "elbows", "Elbows bend into a press"], ["slouch", "back", "Upper back slouches"], ["tempo", "torso", "Rushing the reps"]],
 }

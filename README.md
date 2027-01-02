@@ -7,6 +7,7 @@ A private workout tracker for two people. This repository holds the app only. Wo
 - `anim3d.js`, `ex3d/`: the 3D exercises (built from `tools/player`)
 - `map*`, `thumbs*`, `stretch*`: body maps and small exercise pictures (made with `tools/map` and `tools/player/thumbs.py`)
 - `tools/player/stretches.txt`: the stretches with their instructions. 22 of their movements are Lift Log's own, made in `tools/player/motions` with the motion tools of TalktoFit 3D Exercises
+- `tools/player/motions/t_abs.py`: the ab wheel, the exercises with a plate on the chest and the wrist curl behind the back, also made for Lift Log. `extra.py` copies new movements into `ex3d/`, `thumbs2.py` draws their small pictures
 - `sw.js`: keeps the app working without signal. Run `python3 tools/build.py` before every update
 
 ## Credits
