@@ -4,7 +4,7 @@
 // Splits are estimates in percent; each person can edit them on the exercise page.
 const MUS = {
   ch: 'Chest', fd: 'Front delts', sd: 'Side delts', rd: 'Rear delts', bi: 'Biceps', br: 'Brachialis', tr: 'Triceps', fo: 'Forearms',
-  la: 'Lats', ub: 'Upper back', tp: 'Traps', lb: 'Lower back', ab: 'Abs', gl: 'Glutes', qu: 'Quads', ha: 'Hamstrings', ca: 'Calves', ad: 'Adductors'
+  la: 'Lats', ub: 'Upper back', tp: 'Traps', lb: 'Lower back', ab: 'Abdominals', gl: 'Glutes', qu: 'Quads', ha: 'Hamstrings', ca: 'Calves', ad: 'Adductors'
 };
 const EQ = {
   bb: 'Barbell', db: 'Dumbbell', sm: 'Smith machine', ma: 'Machine', cb: 'Cable', bw: 'Bodyweight',
@@ -116,7 +116,7 @@ twist|Russian twist|ab100|bw,db*1,pl,kb*1||russian twist;russian twist weighted|
 });
 // Stretches, mobility and warm-up: id | name | muscles and how much of each | flags: t = timed in seconds, u = one side at a time | usual seconds or reps | also known as | how-to steps
 // They are kept apart from the strength exercises: they have no weight and never count in volume, muscle shares, records or the coach. Written by tools/player/stretches.py.
-const SMUS = { ...Object.fromEntries(Object.entries(MUS)), hf: 'Hip flexors', av: 'Outer hips', ti: 'Shins', ob: 'Side abs', ne: 'Neck' }, SMAP = { hf: 'qu', av: 'gl', ti: 'ca', ob: 'ab', ne: 'tp' };
+const SMUS = { ...Object.fromEntries(Object.entries(MUS)), hf: 'Hip flexors', av: 'Outer hips', ti: 'Shins', ob: 'Obliques', ne: 'Neck' }, SMAP = { hf: 'qu', av: 'gl', ti: 'ca', ob: 'ab', ne: 'tp' };
 const STRETCH = /*STRETCH*/`
 # Warm-up
 legswf|Leg swing, forward|hf100 ha80 gl60|u|15|leg swings front to back;forward leg swings|Stand tall and hold on to something with one hand.;Swing the outer leg forward and back in a relaxed arc.;Start small and let the swing grow a little each time.;Do all your reps, then change leg.

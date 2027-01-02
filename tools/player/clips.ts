@@ -86,7 +86,7 @@ export const CLIPS: Record<string, [string, [string, number][], number?]> = {"sq
   "cablecrunch|cb": ["kneeling-cable-crunch", [["ab", 1.0], ["ab", 0.3]]],
   "crunch|bw": ["crunches", [["ab", 1.0], ["ab", 0.3]]],
   "plank|bw": ["front-plank-on-elbows", [["ab", 1.0], ["fd", 1.0], ["gl", 1.0], ["qu", 1.0]]],
-  "twist|bw": ["bodyweight-russian-twist", [["ab", 1.0], ["ab", 0.9], ["", 0]]],
+  "twist|bw": ["bodyweight-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]],
   "fly|db": ["dumbbell-chest-fly", [["ch", 1.0], ["fd", 1.0], ["bi", 1.0]]],
   "bench|cb": ["cable-bench-press", [["ch", 1.0], ["fd", 1.0], ["tr", 1.0]]],
   "latraise|ma": ["machine-lateral-raise", [["sd", 1.0], ["fd", 1.0], ["ub", 1.0]]],
@@ -152,7 +152,7 @@ export const CLIPS: Record<string, [string, [string, number][], number?]> = {"sq
   "glutekick|ma": ["glute-kickback-machine", [["gl", 1.0], ["ha", 1.0]]],
   "backext|ma": ["machine-back-extension", [["lb", 1.0], ["gl", 1.0], ["ha", 1.0]], 115],
   "cablecrunch|ma": ["machine-crunch", [["ab", 1.0], ["ab", 0.3]]],
-  "twist|db": ["dumbbell-russian-twist", [["ab", 1.0], ["ab", 0.9], ["", 0]]]}
+  "twist|db": ["dumbbell-russian-twist", [["ab", 1.0], ["ab", 0], ["", 0]]]}
 export const TIPS: Record<string, string> = {
   'squat|sm': 'Hips down and back, whole foot on the floor, knees in line with the toes.',
   'rdl|bb': 'Push your hips back with a flat back. The bar slides close to your legs.',
