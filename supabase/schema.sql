@@ -219,3 +219,16 @@ begin
   o := coalesce(i.maker, (select p.id from public.people p where p.role = 'owner'));
   if o is not null and o <> uid then perform private.pair(uid, o); end if;
 end $$;
+
+-- The gymbros of someone: their name and picture, nothing more. Only for yourself and for people who are your gymbros.
+create function public.gymbro_list(who uuid) returns table (id uuid, name text, av text, mine boolean) language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if not private.is_person() then raise exception 'no access' using errcode = '42501'; end if;
+  if who <> me and who not in (select private.my_bros()) then return; end if;
+  return query select p.id, coalesce(nullif(btrim(d.data ->> 'nick'), ''), p.name), d.data ->> 'av', p.id = me or p.id in (select private.my_bros())
+    from private.bros b join public.people p on p.id = case when b.a = who then b.b else b.a end
+    left join public.docs d on d.owner = p.id and d.kind = 'member' and d.id = 'me' where who in (b.a, b.b) order by b.since;
+end $$;
+revoke all on function public.gymbro_list(uuid) from public, anon;
+grant execute on function public.gymbro_list(uuid) to authenticated;

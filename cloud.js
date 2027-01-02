@@ -88,7 +88,7 @@
   const rpc = async (f, a) => { const r = await sb.rpc(f, a); if (r.error) throw r.error; return r.data; };
   window.liftlogBros = {
     list: () => people.filter(p => p.id !== me).map(p => ({ id: p.id, name: p.name })), look: async () => { await whoIs(); await pull(); },
-    code: () => rpc('gymbro_code'), add: async code => { const id = await rpc('gymbro_add', { code }); if (id) { await whoIs().catch(() => {}); pull(); } return id; },
+    of: who => rpc('gymbro_list', { who }), code: () => rpc('gymbro_code'), add: async code => { const id = await rpc('gymbro_add', { code }); if (id) { await whoIs().catch(() => {}); pull(); } return id; },
     remove: async id => { await rpc('gymbro_remove', { who: id }); people = people.filter(p => p.id !== id); store.set('liftlog-people', people); pull(); }
   };
   // A link with a code: #gymbro=CODE. It opens the page for new accounts, or the gymbro page for someone who is logged in.
